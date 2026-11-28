@@ -260,6 +260,7 @@ Want to contribute? see [Contribution Guidelines][contribution]. Thanks goes to 
     </tr>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/bardrop"><img src="https://avatars.githubusercontent.com/u/100354790?v=4&size=100" width="100px" height="100px" alt="bardrop"/><br /><sub><b>bardrop</b></sub></a><br /><a href="https://github.com/harttle/liquidjs/commits?author=bardrop" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://www.bharatkaurav.com/"><img src="https://avatars.githubusercontent.com/u/117659673?v=4&size=100" width="100px" height="100px" alt="Bharat Kaurav"/><br /><sub><b>Bharat Kaurav</b></sub></a><br /><a href="https://github.com/harttle/liquidjs/commits?author=TheNetherWatcher" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
