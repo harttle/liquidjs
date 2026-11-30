@@ -2,7 +2,7 @@ name: Release
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 0 * * 1' # weekly on Monday 00:00 UTC
+    - cron: '37 16 * * 0' # weekly Monday 00:37 SGT (Sunday 16:37 UTC)
 jobs:
   release:
     name: Release
