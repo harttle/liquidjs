@@ -17,10 +17,15 @@ describe('drop/null-drop', function () {
     const html = await liquid.parseAndRender(src)
     expect(html).toBe('foo == nil')
   })
-  it('nil != blank', async function () {
+  it('nil == blank', async function () {
     const src = '{%if nil == blank %}eq{%else%}neq{% endif %}'
     const html = await liquid.parseAndRender(src)
-    expect(html).toBe('neq')
+    expect(html).toBe('eq')
+  })
+  it('a variable assigned nil is blank', async function () {
+    const src = '{% assign x = nil %}{%if x == blank %}eq{% endif %}{%if x != blank %}neq{% endif %}'
+    const html = await liquid.parseAndRender(src)
+    expect(html).toBe('eq')
   })
   it('nil != empty', async function () {
     const src = '{%if nil == empty %}eq{%else%}neq{% endif %}'
