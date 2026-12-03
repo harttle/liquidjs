@@ -71,9 +71,11 @@ export class LiquidDate {
     this.timezoneOffset = isString(timezone) ? LiquidDate.getTimezoneOffset(timezone, this.date) : timezone
     this.timezoneName = isString(timezone) ? timezone : ''
 
-    const diff = (this.date.getTimezoneOffset() - this.timezoneOffset) * OneMinute
-    const time = this.date.getTime() + diff
-    this.displayDate = new Date(time)
+    // A fixed timezone is shifted to wall-clock time in UTC and read with the UTC getters,
+    // so the host's own offset (and its DST transitions) never leaks into the result.
+    this.displayDate = this.timezoneFixed
+      ? new Date(this.date.getTime() - this.timezoneOffset * OneMinute)
+      : this.date
   }
 
   getTime () {
@@ -89,40 +91,40 @@ export class LiquidDate {
     return this.date.getTime()
   }
   getMilliseconds () {
-    return this.displayDate.getMilliseconds()
+    return this.timezoneFixed ? this.displayDate.getUTCMilliseconds() : this.displayDate.getMilliseconds()
   }
   getSeconds () {
-    return this.displayDate.getSeconds()
+    return this.timezoneFixed ? this.displayDate.getUTCSeconds() : this.displayDate.getSeconds()
   }
   getMinutes () {
-    return this.displayDate.getMinutes()
+    return this.timezoneFixed ? this.displayDate.getUTCMinutes() : this.displayDate.getMinutes()
   }
   getHours () {
-    return this.displayDate.getHours()
+    return this.timezoneFixed ? this.displayDate.getUTCHours() : this.displayDate.getHours()
   }
   getDay () {
-    return this.displayDate.getDay()
+    return this.timezoneFixed ? this.displayDate.getUTCDay() : this.displayDate.getDay()
   }
   getDate () {
-    return this.displayDate.getDate()
+    return this.timezoneFixed ? this.displayDate.getUTCDate() : this.displayDate.getDate()
   }
   getMonth () {
-    return this.displayDate.getMonth()
+    return this.timezoneFixed ? this.displayDate.getUTCMonth() : this.displayDate.getMonth()
   }
   getFullYear () {
-    return this.displayDate.getFullYear()
+    return this.timezoneFixed ? this.displayDate.getUTCFullYear() : this.displayDate.getFullYear()
   }
   toLocaleString (locale?: string, init?: any) {
     if (init?.timeZone) {
       return this.date.toLocaleString(locale, init)
     }
-    return this.displayDate.toLocaleString(locale, init)
+    return this.displayDate.toLocaleString(locale, this.timezoneFixed ? { ...init, timeZone: 'UTC' } : init)
   }
   toLocaleTimeString (locale?: string) {
-    return this.displayDate.toLocaleTimeString(locale)
+    return this.displayDate.toLocaleTimeString(locale, this.timezoneFixed ? { timeZone: 'UTC' } : undefined)
   }
   toLocaleDateString (locale?: string) {
-    return this.displayDate.toLocaleDateString(locale)
+    return this.displayDate.toLocaleDateString(locale, this.timezoneFixed ? { timeZone: 'UTC' } : undefined)
   }
   getTimezoneOffset () {
     return this.timezoneOffset!
@@ -139,20 +141,20 @@ export class LiquidDate {
     return this.format({ month: 'short' }) ?? monthNamesShort[this.getMonth()]
   }
   getLongWeekdayName () {
-    return this.format({ weekday: 'long' }) ?? dayNames[this.displayDate.getDay()]
+    return this.format({ weekday: 'long' }) ?? dayNames[this.getDay()]
   }
   getShortWeekdayName () {
-    return this.format({ weekday: 'short' }) ?? dayNamesShort[this.displayDate.getDay()]
+    return this.format({ weekday: 'short' }) ?? dayNamesShort[this.getDay()]
   }
   valid () {
     return !isNaN(this.getTime())
   }
   private format (options: Intl.DateTimeFormatOptions) {
     if (!this.DateTimeFormat) return
-    const key = `${this.locale}|${JSON.stringify(options)}`
+    const key = `${this.locale}|${this.timezoneFixed}|${JSON.stringify(options)}`
     let format = nameFormats.get(key)
     if (!format) {
-      format = this.DateTimeFormat(this.locale, options)
+      format = this.DateTimeFormat(this.locale, this.timezoneFixed ? { ...options, timeZone: 'UTC' } : options)
       if (nameFormats.size >= MAX_NAME_FORMATS) nameFormats.clear()
       nameFormats.set(key, format)
     }
