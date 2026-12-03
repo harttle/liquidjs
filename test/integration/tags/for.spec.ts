@@ -339,6 +339,18 @@ describe('tags/for', function () {
       const html = await liquid.parseAndRender(src, { arr: [1, 2, 3, 4, 5] })
       return expect(html).toBe('12-345')
     })
+    it('should continue from a loop that itself uses offset:continue', async function () {
+      const src = '{%for i in arr offset:continue limit:2%}{{i}}{%endfor%}-' +
+        '{%for i in arr offset:continue limit:2%}{{i}}{%endfor%}-' +
+        '{%for i in arr offset:continue%}{{i}}{%endfor%}'
+      const html = await liquid.parseAndRender(src, { arr: [1, 2, 3, 4, 5] })
+      return expect(html).toBe('12-34-5')
+    })
+    it('should continue nothing after a fully iterated offset:continue loop', async function () {
+      const src = '{%for i in arr offset:continue%}{{i}}{%endfor%}-{%for i in arr offset:continue%}{{i}}{%else%}e{%endfor%}'
+      const html = await liquid.parseAndRender(src, { arr: [1, 2, 3] })
+      return expect(html).toBe('123-e')
+    })
     it('should continue nothing for fully iterated loop', async function () {
       const src = '{%for i in arr%}{{i}}{%endfor%}-{%for i in arr offset:continue%}{{i}}{%endfor%}'
       const html = await liquid.parseAndRender(src, { arr: [1, 2, 3, 4, 5] })
