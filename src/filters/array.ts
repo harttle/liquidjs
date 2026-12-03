@@ -155,7 +155,7 @@ function * filter_exp<T extends object> (this: FilterImpl, include: boolean, arr
     this.context.push({ [itemName]: item })
     const value = yield keyTemplate.value(this.context)
     this.context.pop()
-    if (value === include) filtered.push(item)
+    if (isTruthy(value, this.context) === include) filtered.push(item)
   }
   return filtered
 }
