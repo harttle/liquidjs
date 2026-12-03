@@ -628,6 +628,10 @@ describe('filters/array', function () {
         `
       return test(tpl, scope, html)
     })
+    it('should select items whose exp is truthy', function () {
+      return test('{{ products | where_exp: "item", "item.type" | map: "title" | join: "," }}', { products },
+        'Vacuum,Spatula,Television,Garlic press')
+    })
   })
   describe('reject', function () {
     const products = [
@@ -710,6 +714,10 @@ describe('filters/array', function () {
         - Spatula
         - Garlic press
         `)
+    })
+    it('should reject items whose exp is truthy', function () {
+      return test('{{ products | reject_exp: "item", "item.type" | map: "title" | join: "," }}', { products },
+        'Coffee mug,Limited edition sneakers,Boring sneakers')
     })
   })
   describe('group_by', function () {
