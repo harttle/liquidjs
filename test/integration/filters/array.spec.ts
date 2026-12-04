@@ -110,6 +110,10 @@ describe('filters/array', function () {
       const posts = [{ category: 'foo' }, { category: 'bar' }, { foo: 'bar' }]
       return test('{{posts | map: "category" | compact}}', { posts }, 'foobar')
     })
+    it('should compact by property', function () {
+      const posts = [{ title: 'a', category: 'foo' }, { title: 'b' }, { title: 'c', category: null }, { title: 'd', category: false }]
+      return test('{{posts | compact: "category" | map: "title" | join: ","}}', { posts }, 'a,d')
+    })
   })
 
   describe('concat', () => {
@@ -429,6 +433,17 @@ describe('filters/array', function () {
     })
     it('should uniq falsy value', function () {
       return test('{{"" | uniq | join: ","}}', '')
+    })
+    it('should uniq by property', function () {
+      const products = [
+        { title: 'Vacuum', type: 'living room' },
+        { title: 'Spatula', type: 'kitchen' },
+        { title: 'Television', type: 'living room' },
+        { title: 'Coffee mug' },
+        { title: 'Garlic press', type: 'kitchen' },
+        { title: 'Sneakers', type: null }
+      ]
+      return test('{{products | uniq: "type" | map: "title" | join: ","}}', { products }, 'Vacuum,Spatula,Coffee mug')
     })
   })
   describe('where', function () {
