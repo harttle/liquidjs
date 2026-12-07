@@ -19,6 +19,7 @@ describe('filters/math', function () {
     it('should return "2" for 2.0', () => test('{{ 2.0 | ceil }}', '2'))
     it('should return "4" for 3.5', () => test('{{ "3.5" | ceil }}', '4'))
     it('should return "184" for 183.357', () => test('{{ 183.357 | ceil }}', '184'))
+    it('should use the integer prefix of a decimal prefix', () => test('{{ "4.2kg" | ceil }}', '4'))
   })
   describe('divided_by', function () {
     it('should return 2 for 4,2', () => test('{{4 | divided_by: 2}}', '2'))
@@ -41,6 +42,7 @@ describe('filters/math', function () {
       () => test('{{ 183.357 | minus: 12 }}', '171.357'))
     it('should convert first arg as number', () => test('{{ "4" | minus: 1 }}', '3'))
     it('should convert both args as number', () => test('{{ "4" | minus: "1" }}', '3'))
+    it('should use numeric prefixes like Ruby Liquid', () => test('{{ "3 items" | minus: 1 }}', '2'))
   })
   describe('modulo', function () {
     it('should return "1" for 3,2', () => test('{{ 3 | modulo: 2 }}', '1'))
@@ -53,6 +55,7 @@ describe('filters/math', function () {
     it('should follow divisor sign for negative dividend', () => test('{{ -7 | modulo: 3 }}', '2'))
     it('should follow divisor sign for negative divisor', () => test('{{ 7 | modulo: -3 }}', '-2'))
     it('should follow divisor sign for negative float', () => test('{{ -4.5 | modulo: 3 }}', '1.5'))
+    it('should use the integer prefix of a decimal prefix', () => test('{{ "7.5x" | modulo: 2 }}', '1'))
   })
   describe('plus', function () {
     it('should return "6" for 4,2', () => test('{{ 4 | plus: 2 }}', '6'))
@@ -62,6 +65,9 @@ describe('filters/math', function () {
     it('should convert first arg to number', () => test('{{ "4" | plus: 2 }}', '6'))
     it('should convert both args to numbers', () => test('{{ "4" | plus: "2" }}', '6'))
     it('should convert invalid string to 0', () => test('{{ "abc" | plus: "2" }}', '2'))
+    it('should use numeric prefixes like Ruby Liquid', () => test('{{ "10px" | plus: 5 }}', '15'))
+    it('should not parse hexadecimal string prefixes', () => test('{{ "0x10" | plus: 0 }}', '0'))
+    it('should use the integer prefix of a decimal prefix', () => test('{{ "3.5px" | plus: 0 }}', '3'))
     it('should support variable', () => test('{{ 4 | plus: b }}', { b: 2 }, '6'))
   })
 
@@ -73,6 +79,7 @@ describe('filters/math', function () {
     it('should return "183.36" for 183.357,2',
       () => test('{{183.357|round: 2}}', '183.36'))
     it('should convert string to number', () => test('{{"2.7"|round}}', '3'))
+    it('should use the integer prefix of a decimal prefix', () => test('{{ "2.5 apples" | round }}', '2'))
     it('odd number 1.005 should round correctly', () => test('{{1.005|round:2}}', '1.01'))
     it('odd number -1.005 should round correctly', () => test('{{num|round:2}}', { num: -1.005 }, '-1.01'))
     it('odd number 9.075 should round correctly', () => test('{{9.075|round:2}}', '9.08'))
@@ -96,5 +103,7 @@ describe('filters/math', function () {
     it('should return "2200.284" for 183.357,12',
       () => test('{{ 183.357 | times: 12 }}', '2200.284'))
     it('should convert string to number', () => test('{{ "24" | times: "7" }}', '168'))
+    it('should use numeric prefixes like Ruby Liquid', () => test('{{ "16px" | times: 2 }}', '32'))
+    it('should use the integer prefix of a decimal prefix', () => test('{{ "3.5px" | times: 2 }}', '6'))
   })
 })

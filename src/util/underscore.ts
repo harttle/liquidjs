@@ -81,7 +81,13 @@ export function toValue (value: any): any {
 }
 
 export function toNumber (value: any): number {
-  return +toValue(value) || 0
+  value = toValue(value)
+  // Like Ruby Liquid: a string that is not a plain number uses its integer prefix
+  if (typeof value === 'string' && !/^\s*[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?\s*$/i.test(value)) {
+    const prefix = /^\s*[+-]?\d+/.exec(value)
+    return prefix ? Number(prefix[0]) : 0
+  }
+  return +value || 0
 }
 
 export function isNumber (value: any): value is number {
