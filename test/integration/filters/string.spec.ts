@@ -118,6 +118,12 @@ describe('filters/string', function () {
     return test('{{ "Take my protein pills and put my helmet on" | replace: "my", "your" }}',
       'Take your protein pills and put your helmet on')
   })
+  it('should replace an undefined pattern at every character boundary', function () {
+    return test('{{ "a🍰b" | replace: missing, "#" }}', '#a#🍰#b#')
+  })
+  it('should replace an empty pattern once in an empty string', function () {
+    return test('{{ "" | replace: "", "#" }}', '#')
+  })
   it('should support replace with undefined replacement', function () {
     return test('{{ "Take my protein pills and put my helmet on" | replace: "my" }}',
       'Take  protein pills and put  helmet on')
