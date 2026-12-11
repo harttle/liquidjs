@@ -161,7 +161,7 @@ export function replace (this: FilterImpl, v: string, pattern: string, replaceme
   const str = stringify(v)
   pattern = stringify(pattern)
   replacement = stringify(replacement)
-  const parts = str.split(pattern)
+  const parts = pattern === '' ? ['', ...str, ''] : str.split(pattern)
   const outputSize = str.length + (parts.length - 1) * (replacement.length - pattern.length)
   this.context.memoryLimit.use(outputSize)
   return parts.join(replacement)
