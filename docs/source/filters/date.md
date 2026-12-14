@@ -22,7 +22,7 @@ The `date` filter is used to convert a timestamp into the specified format.
 {{ "now" | date: "%Y-%m-%d %H:%M" }} => 2020-03-25 15:57
 
 // equivalent to setting options.dateFormat = %d%q of %b %Y at %I:%M %P %Z
-{{ '1990-12-31T23:30:28Z' | date: '%d%q of %b %Y at %I:%M %P %Z', -330 }} => 01st of Jan 1991 at 05:00 am +0530;
+{{ '1990-12-31T23:30:28Z' | date: '%d%q of %b %Y at %I:%M %P %Z', -330 }} => 01st of Jan 1991 at 05:00 am +0530
 ```
 
 # TimeZone
