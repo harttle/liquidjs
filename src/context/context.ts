@@ -3,7 +3,7 @@ import { Drop } from '../drop/drop'
 import { __assign } from 'tslib'
 import { NormalizedFullOptions, defaultOptions, RenderOptions } from '../liquid-options'
 import { createScope, Scope } from './scope'
-import { hasOwnProperty, isArray, isNil, isUndefined, isString, isFunction, isNumber, toLiquid, InternalUndefinedVariableError, toValueSync, isObject, Limiter, toValue, readArrayElement } from '../util'
+import { hasOwnProperty, isArray, isNil, isUndefined, isString, isFunction, isNumber, toLiquid, InternalUndefinedVariableError, toValueSync, isObject, Limiter, TimeLimiter, toValue, readArrayElement, readSize, isPromise, isIterator } from '../util'
 
 type PropertyKey = string | number;
 
@@ -41,8 +41,8 @@ export class Context {
   public strictVariables: boolean;
   public ownPropertyOnly: boolean;
   public memoryLimit: Limiter;
-  public renderLimit: Limiter;
-  public constructor (env: object = {}, opts: NormalizedFullOptions = defaultOptions, renderOptions: RenderOptions = {}, { memoryLimit, renderLimit, liquid }: { memoryLimit?: Limiter, renderLimit?: Limiter, liquid?: any } = {}) {
+  public renderLimit: TimeLimiter;
+  public constructor (env: object = {}, opts: NormalizedFullOptions = defaultOptions, renderOptions: RenderOptions = {}, { memoryLimit, renderLimit, liquid }: { memoryLimit?: Limiter, renderLimit?: TimeLimiter, liquid?: any } = {}) {
     this.sync = !!renderOptions.sync
     this.opts = opts
     this.globals = renderOptions.globals ?? opts.globals
@@ -50,7 +50,7 @@ export class Context {
     this.strictVariables = renderOptions.strictVariables ?? this.opts.strictVariables
     this.ownPropertyOnly = renderOptions.ownPropertyOnly ?? opts.ownPropertyOnly
     this.memoryLimit = memoryLimit ?? new Limiter('memory alloc', renderOptions.memoryLimit ?? opts.memoryLimit)
-    this.renderLimit = renderLimit ?? new Limiter('template render', getPerformance().now() + (renderOptions.renderLimit ?? opts.renderLimit))
+    this.renderLimit = renderLimit ?? new TimeLimiter('template render', getPerformance().now() + (renderOptions.renderLimit ?? opts.renderLimit))
     this.liquid = liquid
   }
   public getRegister<T> (key: string, defaultValue: T = undefined as T): T {
@@ -78,25 +78,43 @@ export class Context {
   public getSync (paths: PropertyKey[]): unknown {
     return toValueSync(this._get(paths))
   }
-  public * _get (paths: (PropertyKey | Drop)[]): IterableIterator<unknown> {
+  /**
+   * Returns the value, or a generator that finishes the lookup when a Promise or iterator is met.
+   */
+  public _get (paths: (PropertyKey | Drop)[]): unknown {
     const scope = this.findScope(paths[0] as string) // first prop should always be a string
-    return yield this._getFromScope(scope, paths)
+    return this._getFromScope(scope, paths)
   }
   /**
    * @deprecated use `_get()` instead
    */
   public getFromScope (scope: unknown, paths: PropertyKey[] | string): IterableIterator<unknown> {
-    return toValueSync(this._getFromScope(scope, paths))
+    return toValueSync(this._getFromScope(scope, paths)) as IterableIterator<unknown>
   }
-  public * _getFromScope (scope: unknown, paths: (PropertyKey | Drop)[] | string, strictVariables = this.strictVariables): IterableIterator<unknown> {
+  /**
+   * Returns the value, or a generator that finishes the lookup when a Promise or iterator is met.
+   */
+  public _getFromScope (scope: unknown, paths: (PropertyKey | Drop)[] | string, strictVariables = this.strictVariables): unknown {
     if (isString(paths)) paths = paths.split('.')
-    for (let i = 0; i < paths.length; i++) {
-      scope = yield this.readProperty(scope as object, paths[i])
-      if (strictVariables && isUndefined(scope)) {
-        throw new InternalUndefinedVariableError((paths as string[]).slice(0, i + 1).join!('.'))
-      }
+    return this.readPath(scope, paths, strictVariables, 0)
+  }
+  private readPath (scope: unknown, paths: (PropertyKey | Drop)[], strictVariables: boolean, start: number): unknown {
+    for (let i = start; i < paths.length; i++) {
+      scope = this.readProperty(scope as object, paths[i])
+      if (isPromise(scope) || isIterator(scope)) return this.resumeFromScope(scope, paths, strictVariables, i)
+      this.assertDefined(scope, paths, strictVariables, i)
     }
     return scope
+  }
+  private * resumeFromScope (pending: unknown, paths: (PropertyKey | Drop)[], strictVariables: boolean, i: number): Generator<unknown, unknown, unknown> {
+    const scope = yield pending
+    this.assertDefined(scope, paths, strictVariables, i)
+    return yield this.readPath(scope, paths, strictVariables, i + 1)
+  }
+  private assertDefined (scope: unknown, paths: (PropertyKey | Drop)[], strictVariables: boolean, i: number) {
+    if (strictVariables && isUndefined(scope)) {
+      throw new InternalUndefinedVariableError((paths as string[]).slice(0, i + 1).join('.'))
+    }
   }
   public push (ctx: object) {
     return this.scopes.push(ctx)
@@ -155,10 +173,4 @@ function readFirst (obj: Scope, ownPropertyOnly: boolean) {
 function readLast (obj: Scope, ownPropertyOnly: boolean) {
   if (isArray(obj)) return readArrayElement(obj, -1, ownPropertyOnly)
   return readJSProperty(obj, 'last', ownPropertyOnly)
-}
-
-function readSize (obj: Scope) {
-  if (hasOwnProperty.call(obj, 'size') || obj['size'] !== undefined) return obj['size']
-  if (isArray(obj) || isString(obj)) return obj.length
-  if (typeof obj === 'object') return Object.keys(obj).length
 }

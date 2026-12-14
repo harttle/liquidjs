@@ -113,9 +113,16 @@ export function rstrip (this: FilterImpl, str: string, chars?: string) {
 export function split (this: FilterImpl, v: string, arg: string) {
   const str = stringify(v)
   this.context.memoryLimit.use(str.length)
-  const arr = str.split(stringify(arg))
+  const sep = stringify(arg)
   // align to ruby split, which is the behavior of shopify/liquid
   // see: https://ruby-doc.org/core-2.4.0/String.html#method-i-split
+  // a single space splits on runs of ASCII whitespace and ignores leading whitespace
+  if (sep === ' ') {
+    const trimmed = str.replace(/^[ \t\n\v\f\r]+|[ \t\n\v\f\r]+$/g, '')
+    return trimmed === '' ? [] : trimmed.split(/[ \t\n\v\f\r]+/)
+  }
+  // an empty separator splits by code point, so astral characters stay whole
+  const arr = sep === '' ? Array.from(str) : str.split(sep)
   while (arr.length && arr[arr.length - 1] === '') arr.pop()
   return arr
 }
@@ -190,11 +197,14 @@ export function truncatewords (this: FilterImpl, v: string, words = 15, o = '...
   const str = stringify(v)
   o = stringify(o)
   this.context.memoryLimit.use(str.length + o.length)
-  const arr = str.trimStart().split(/\s+/)
   if (words <= 0) words = 1
-  let ret = arr.slice(0, words).join(' ')
-  if (arr.length >= words) ret += o
-  return ret
+  const limit = Math.floor(words)
+  const rWord = /\S+/g
+  const kept: string[] = []
+  let match: RegExpExecArray | null
+  while (kept.length < limit && (match = rWord.exec(str))) kept.push(match[0])
+  if (kept.length < limit || rWord.lastIndex >= str.length) return str
+  return kept.join(' ') + o
 }
 
 export function normalize_whitespace (this: FilterImpl, v: string) {

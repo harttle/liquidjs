@@ -44,15 +44,9 @@ export default class extends Tag {
   * render (ctx: Context, emitter: Emitter): Generator<unknown, void | string, Template[]> {
     const r = this.liquid.renderer
     let collection = toEnumerable(yield evalToken(this.collection, ctx))
-
-    if (!collection.length) {
-      yield r.renderTemplates(this.elseTemplates, ctx, emitter)
-      return
-    }
-
     const continueKey = 'continue-' + this.variable + '-' + this.collection.getText()
     ctx.push(createScope({ continue: ctx.getRegister(continueKey, {}) }))
-    const hash = (yield this.hash.render(ctx)) as Record<string, any>
+    const hash = (yield * this.hash.render(ctx)) as Record<string, any>
     ctx.pop()
 
     const modifiers = this.liquid.options.orderedFilterParameters
@@ -61,22 +55,33 @@ export default class extends Tag {
 
     collection = modifiers.reduce((collection, modifier: valueOf<typeof MODIFIERS>) => {
       if (modifier === 'offset') return offset(collection, hash['offset'])
-      if (modifier === 'limit') return limit(collection, hash['limit'])
+      if (modifier === 'limit') return limit(collection, hash['limit'], hash['offset'])
       return reversed(collection)
     }, collection)
 
     ctx.setRegister(continueKey, (hash['offset'] || 0) + collection.length)
-    const scope = createScope({ forloop: new ForloopDrop(collection.length, this.collection.getText(), this.variable) })
-    ctx.push(scope)
-    for (const item of collection) {
-      scope[this.variable] = item
-      ctx.continueCalled = ctx.breakCalled = false
-      yield r.renderTemplates(this.templates, ctx, emitter)
-      if (ctx.breakCalled) break
-      scope.forloop.next()
+    if (!collection.length) {
+      yield r.renderTemplates(this.elseTemplates, ctx, emitter)
+      return
     }
-    ctx.continueCalled = ctx.breakCalled = false
-    ctx.pop()
+    const forloops = ctx.getRegister<ForloopDrop[]>('forloops', [])
+    const forloop = new ForloopDrop(collection.length, this.collection.getText(), this.variable, forloops[forloops.length - 1])
+    const scope = createScope({ forloop })
+    ctx.push(scope)
+    forloops.push(forloop)
+    try {
+      for (const item of collection) {
+        scope[this.variable] = item
+        ctx.continueCalled = ctx.breakCalled = false
+        yield r.renderTemplates(this.templates, ctx, emitter)
+        if (ctx.breakCalled) break
+        scope.forloop.next()
+      }
+    } finally {
+      ctx.continueCalled = ctx.breakCalled = false
+      forloops.pop()
+      ctx.pop()
+    }
   }
 
   public * children (): Generator<unknown, Template[]> {
@@ -107,9 +112,11 @@ function reversed<T> (arr: Array<T>) {
 }
 
 function offset<T> (arr: Array<T>, count: number) {
-  return arr.slice(count)
+  return arr.slice(Math.max(count, 0))
 }
 
-function limit<T> (arr: Array<T>, count: number) {
-  return arr.slice(0, count)
+// Like Ruby Liquid, the loop ends at offset + limit, so a negative offset takes away from the limit.
+function limit<T> (arr: Array<T>, count: number, offset: number) {
+  if (count === undefined) return arr
+  return arr.slice(0, Math.max(Number(count) + Math.min(Number(offset) || 0, 0), 0))
 }

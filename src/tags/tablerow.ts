@@ -42,28 +42,33 @@ export default class extends Tag {
     let collection = toEnumerable(yield evalToken(this.collection, ctx))
     const args = (yield this.args.render(ctx)) as Record<string, any>
     const offset = args.offset || 0
-    const limit = (args.limit === undefined) ? collection.length : args.limit
+    const end = (args.limit === undefined) ? collection.length : Math.max(offset + args.limit, 0)
 
-    collection = collection.slice(offset, offset + limit)
+    collection = collection.slice(Math.max(offset, 0), end)
     const cols = args.cols || collection.length
 
     const r = this.liquid.renderer
     const tablerowloop = new TablerowloopDrop(collection.length, cols, this.collection.getText(), this.variable)
     const scope = createScope({ tablerowloop })
     ctx.push(scope)
-
-    for (let idx = 0; idx < collection.length; idx++, tablerowloop.next()) {
-      scope[this.variable] = collection[idx]
-      if (tablerowloop.col0() === 0) {
-        if (tablerowloop.row() !== 1) emitter.write('</tr>')
-        emitter.write(`<tr class="row${tablerowloop.row()}">`)
+    try {
+      for (let idx = 0; idx < collection.length; idx++, tablerowloop.next()) {
+        scope[this.variable] = collection[idx]
+        if (tablerowloop.col0() === 0) {
+          if (tablerowloop.row() !== 1) emitter.write('</tr>')
+          emitter.write(`<tr class="row${tablerowloop.row()}">`)
+        }
+        emitter.write(`<td class="col${tablerowloop.col()}">`)
+        ctx.continueCalled = ctx.breakCalled = false
+        yield r.renderTemplates(this.templates, ctx, emitter)
+        emitter.write('</td>')
+        if (ctx.breakCalled) break
       }
-      emitter.write(`<td class="col${tablerowloop.col()}">`)
-      yield r.renderTemplates(this.templates, ctx, emitter)
-      emitter.write('</td>')
+      if (collection.length) emitter.write('</tr>')
+    } finally {
+      ctx.continueCalled = ctx.breakCalled = false
+      ctx.pop()
     }
-    if (collection.length) emitter.write('</tr>')
-    ctx.pop()
   }
 
   public * children (): Generator<unknown, Template[]> {

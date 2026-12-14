@@ -1,3 +1,39 @@
+# [10.31.0](https://github.com/harttle/liquidjs/compare/v10.30.1...v10.31.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* accept whitespace control on endraw and keep entities in escape_once ([#999](https://github.com/harttle/liquidjs/issues/999)) ([7058ec6](https://github.com/harttle/liquidjs/commit/7058ec67fcad5950da6a98759fd305f0e91ab2ef)), closes [#digits](https://github.com/harttle/liquidjs/issues/digits)
+* **comment:** support nested comment blocks ([#1017](https://github.com/harttle/liquidjs/issues/1017)) ([b62dfb7](https://github.com/harttle/liquidjs/commit/b62dfb792b030c1f711475da8138d7ecebfa6926))
+* compare perf:diff against the latest release instead of the local build ([#988](https://github.com/harttle/liquidjs/issues/988)) ([af9b02d](https://github.com/harttle/liquidjs/commit/af9b02d58612e4f739300f8067b584d291e426c1))
+* **date:** support %D, %F, %R, %r, %T and ISO week %G, %g, %V ([#1009](https://github.com/harttle/liquidjs/issues/1009)) ([4c38560](https://github.com/harttle/liquidjs/commit/4c38560010e73cc03781495de7500a3026227d55))
+* **for, tablerow:** treat a negative offset or limit like Ruby Liquid ([#1012](https://github.com/harttle/liquidjs/issues/1012)) ([4ba4068](https://github.com/harttle/liquidjs/commit/4ba406873240909675fc118014cc8286ce739d26))
+* **for:** render else when offset or limit leaves no items ([#997](https://github.com/harttle/liquidjs/issues/997)) ([4355b21](https://github.com/harttle/liquidjs/commit/4355b21085c72fef2c6dddbdf83ef9f24c9e2d12))
+* serve renderFileSync from templates cached by renderFile ([#990](https://github.com/harttle/liquidjs/issues/990)) ([f644e62](https://github.com/harttle/liquidjs/commit/f644e624c2d4415bb158a3ba007c881ef45d2bc0))
+* share named cycle counters across argument lists ([#1005](https://github.com/harttle/liquidjs/issues/1005)) ([90edda3](https://github.com/harttle/liquidjs/commit/90edda375645a8219a407d9105ae0a3bebb054e1))
+* **size:** return the key count for a plain object ([#998](https://github.com/harttle/liquidjs/issues/998)) ([6d93f95](https://github.com/harttle/liquidjs/commit/6d93f951229573f52d5a3ae5dc4339220533bb88))
+* **split:** split by code point for an empty separator ([#1002](https://github.com/harttle/liquidjs/issues/1002)) ([fe7e21e](https://github.com/harttle/liquidjs/commit/fe7e21ebc8c8735e8e1195f088d9df1a1a2ffa98))
+* **split:** split on any whitespace for a single space, like Ruby ([#992](https://github.com/harttle/liquidjs/issues/992)) ([433e737](https://github.com/harttle/liquidjs/commit/433e737bcf0d8785201f36f82ff7a206cc9e30e4))
+* **tablerow:** support break and continue tags ([#1013](https://github.com/harttle/liquidjs/issues/1013)) ([0be407c](https://github.com/harttle/liquidjs/commit/0be407c22f3822f4bfce1899078094cab1650bde))
+* truncate non-integer range bounds ([#1019](https://github.com/harttle/liquidjs/issues/1019)) ([97f2ddb](https://github.com/harttle/liquidjs/commit/97f2ddbf17349aa0565a2ea81e92b6a80e2ef8ab))
+* **truncatewords:** keep the input when it has no more words than the limit ([#1010](https://github.com/harttle/liquidjs/issues/1010)) ([362e164](https://github.com/harttle/liquidjs/commit/362e164113a6b75d96b01815eea4d9d1b0ee08ba)), closes [String#split](https://github.com/String/issues/split)
+* **url_decode:** leave a stray % as written ([#970](https://github.com/harttle/liquidjs/issues/970)) ([74428ae](https://github.com/harttle/liquidjs/commit/74428aecb8cb42d897b2541cab0dc889568b0246)), closes [#966](https://github.com/harttle/liquidjs/issues/966)
+
+
+### Features
+
+* support forloop.parentloop ([#991](https://github.com/harttle/liquidjs/issues/991)) ([9a16557](https://github.com/harttle/liquidjs/commit/9a16557bec24873a2faa33ee31af0a619a684745))
+
+
+### Performance Improvements
+
+* cut generator/yield overhead in sync and async render ([#986](https://github.com/harttle/liquidjs/issues/986)) ([9d5226c](https://github.com/harttle/liquidjs/commit/9d5226c482c66f142969204969c7b56aa122dbb7))
+* **date:** reuse Intl.DateTimeFormat for month and weekday names ([#1022](https://github.com/harttle/liquidjs/issues/1022)) ([7234aad](https://github.com/harttle/liquidjs/commit/7234aade291da3de2f4cf64f3cd408d45f2fe3a9))
+* return plain values from evaluation when nothing is async ([#1021](https://github.com/harttle/liquidjs/issues/1021)) ([a51f016](https://github.com/harttle/liquidjs/commit/a51f016ccd1ab2a473d3e0441dcfd50110e7720e))
+* reuse one Intl.DateTimeFormat per timezone in date ([#1003](https://github.com/harttle/liquidjs/issues/1003)) ([f9825a7](https://github.com/harttle/liquidjs/commit/f9825a7f33b776d3cf46c85849dcd98c7047d197))
+* skip renderLimit clock reads when unlimited ([#987](https://github.com/harttle/liquidjs/issues/987)) ([36d47ed](https://github.com/harttle/liquidjs/commit/36d47ed182e971ad30253910e6bc4e7c278b39ab))
+* **truncatewords:** stop scanning once enough words are found ([#1023](https://github.com/harttle/liquidjs/issues/1023)) ([f838aef](https://github.com/harttle/liquidjs/commit/f838aef287cdfa4c64aea010540596b617491093))
+
 ## [10.30.1](https://github.com/harttle/liquidjs/compare/v10.30.0...v10.30.1) (2026-10-28)
 
 
