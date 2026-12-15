@@ -22,6 +22,10 @@ describe('filters/string', function () {
     it('should return "falseabc" for "abc", false', () => test('{{ "abc" | prepend: false }}', 'falseabc'))
   })
   describe('capitalize', function () {
+    it('should capitalize a leading supplementary-plane letter', () =>
+      test('{{ "\u{10428}BC" | capitalize }}', '\u{10400}bc'))
+    it('should lowercase supplementary-plane letters after the first character', () =>
+      test('{{ "ab\u{10400}" | capitalize }}', 'Ab\u{10428}'))
     it('should capitalize first', () => test('{{ "i am good" | capitalize }}', 'I am good'))
     it('should return empty for nil', () => test('{{ nil | capitalize }}', ''))
     it('should return empty for undefined', async () => test('{{ foo | capitalize }}', ''))
