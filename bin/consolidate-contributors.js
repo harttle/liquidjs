@@ -153,15 +153,8 @@ function orderTypes (set) {
 }
 
 function regenerateReadme () {
-  const cliPath = require.resolve('all-contributors-cli/dist/cli.js', { paths: [ROOT] })
+  const cliPath = require.resolve('@all-contributors/cli/dist/cli.js', { paths: [ROOT] })
   execFileSync(process.execPath, [cliPath, 'generate'], { cwd: ROOT, stdio: 'inherit' })
-  // all-contributors-cli@6 appends "?s=" even when avatar_url already has "?v=4".
-  const readmePath = path.join(ROOT, 'README.md')
-  const readme = fs.readFileSync(readmePath, 'utf8')
-  const fixed = readme
-    .replace(/(\?v=\d+)\?s=(\d+)/g, '$1&size=$2')
-    .replace(/width="(\d+)px;"/g, 'width="$1px" height="$1px"')
-  if (fixed !== readme) fs.writeFileSync(readmePath, fixed)
 }
 
 function renderPrBody (additions) {

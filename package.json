@@ -71,6 +71,7 @@
   },
   "homepage": "https://github.com/harttle/liquidjs#readme",
   "devDependencies": {
+    "@all-contributors/cli": "^7.2.1",
     "@commitlint/cli": "^12.1.4",
     "@commitlint/config-conventional": "^8.2.0",
     "@semantic-release/changelog": "^6.0.2",
@@ -87,7 +88,6 @@
     "@types/supertest": "^2.0.7",
     "@typescript-eslint/eslint-plugin": "^5.6.0",
     "@typescript-eslint/parser": "^5.6.0",
-    "all-contributors-cli": "^6.24.0",
     "benchmark": "^2.1.4",
     "coveralls": "^3.0.2",
     "cross-env": "^5.2.0",
