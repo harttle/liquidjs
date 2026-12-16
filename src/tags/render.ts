@@ -69,10 +69,11 @@ export default class extends Tag {
 
     if (this.forBinding) {
       const { value, alias } = this.forBinding
+      const name = alias || filepath
       const collection = toEnumerable(yield evalToken(value, ctx))
-      scope['forloop'] = new ForloopDrop(collection.length, value.getText(), alias as string)
+      scope['forloop'] = new ForloopDrop(collection.length, value.getText(), name)
       for (const item of collection) {
-        scope[alias as string] = item
+        scope[name] = item
         const templates = (yield liquid._parsePartialFile(filepath, childCtx.sync, this.currentFile)) as Template[]
         yield liquid.renderer.renderTemplates(templates, childCtx, emitter)
         scope['forloop'].next()
