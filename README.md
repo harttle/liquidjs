@@ -263,6 +263,7 @@ Want to contribute? see [Contribution Guidelines][contribution]. Thanks goes to 
       <td align="center" valign="top" width="14.28%"><a href="https://www.bharatkaurav.com/"><img src="https://avatars.githubusercontent.com/u/117659673?v=4&size=100" width="100px" height="100px" alt="Bharat Kaurav"/><br /><sub><b>Bharat Kaurav</b></sub></a><br /><a href="https://github.com/harttle/liquidjs/commits?author=TheNetherWatcher" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://www.linkedin.com/in/anubhavl/"><img src="https://avatars.githubusercontent.com/u/67056859?v=4&size=100" width="100px" height="100px" alt="Anubhav Lal"/><br /><sub><b>Anubhav Lal</b></sub></a><br /><a href="https://github.com/harttle/liquidjs/commits?author=anubhavlal07" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://app.avivro.com"><img src="https://avatars.githubusercontent.com/u/199657909?v=4&size=100" width="100px" height="100px" alt="Meer Khurram"/><br /><sub><b>Meer Khurram</b></sub></a><br /><a href="https://github.com/harttle/liquidjs/commits?author=imeerkhurram" title="Documentation">📖</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/iLakshya04"><img src="https://avatars.githubusercontent.com/u/152306273?v=4&size=100" width="100px" height="100px" alt="Lakshya"/><br /><sub><b>Lakshya</b></sub></a><br /><a href="https://github.com/harttle/liquidjs/commits?author=iLakshya04" title="Documentation">📖</a></td>
     </tr>
   </tbody>
 </table>
