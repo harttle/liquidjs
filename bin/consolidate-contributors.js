@@ -52,9 +52,9 @@ async function gh (url) {
   return res.json()
 }
 
-// Collect merged PR numbers introduced on first-parent history after `sinceSha`.
-function collectPrNumbersSince (sinceSha) {
-  const log = git(['log', '--first-parent', `${sinceSha}..HEAD`, '--format=%H %s'])
+// Collect merged PR numbers introduced on first-parent history after `since`.
+function collectPrNumbersSince (since) {
+  const log = git(['log', '--first-parent', `${since}..HEAD`, '--format=%H %s'])
   if (!log) return []
   const numbers = new Set()
   for (const line of log.split('\n')) {
@@ -64,12 +64,12 @@ function collectPrNumbersSince (sinceSha) {
   return [...numbers]
 }
 
-async function fetchMergedPRs (sinceSha) {
+async function fetchMergedPRs (since) {
   if (prsFileArg) {
     return JSON.parse(fs.readFileSync(prsFileArg, 'utf8'))
   }
 
-  const numbers = collectPrNumbersSince(sinceSha)
+  const numbers = collectPrNumbersSince(since)
   const out = []
   for (const number of numbers) {
     const pr = await gh(`https://api.github.com/repos/${OWNER}/${REPO}/pulls/${number}`)
@@ -87,11 +87,11 @@ async function main () {
   const rc = JSON.parse(fs.readFileSync(RC_PATH, 'utf8'))
   const existing = new Set(rc.contributors.map(c => c.login.toLowerCase()))
   const headSha = git(['rev-parse', 'HEAD'])
-  const sinceSha = rc.lastProcessedSha
-  if (!sinceSha) throw new Error('.all-contributorsrc lastProcessedSha is required')
+  const since = rc.since
+  if (!since) throw new Error('.all-contributorsrc since is required')
 
-  console.log(`Scanning PRs merged after ${sinceSha} (HEAD ${headSha})`)
-  const prs = await fetchMergedPRs(sinceSha)
+  console.log(`Scanning PRs merged after ${since} (HEAD ${headSha})`)
+  const prs = await fetchMergedPRs(since)
   console.log(`Found ${prs.length} merged PR(s) in window`)
 
   // Group qualifying PRs by author login (preserve first-seen casing).
@@ -134,10 +134,11 @@ async function main () {
   }
 
   // Advance the cursor to the tip we scanned, even when nobody new was added.
-  rc.lastProcessedSha = headSha
+  rc.since = headSha
   delete rc.lastProcessedMergedAt
+  delete rc.lastProcessedSha
 
-  if (additions.length || headSha !== sinceSha) {
+  if (additions.length || headSha !== since) {
     fs.writeFileSync(RC_PATH, JSON.stringify(rc, null, 2) + '\n')
   }
 
