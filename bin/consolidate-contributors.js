@@ -135,10 +135,7 @@ async function main () {
     fs.writeFileSync(PR_BODY_PATH, renderPrBody(additions))
   }
 
-  // Advance the cursor to the tip we scanned, even when nobody new was added.
   rc.since = headSha
-  delete rc.lastProcessedMergedAt
-  delete rc.lastProcessedSha
 
   if (additions.length || headSha !== since) {
     fs.writeFileSync(RC_PATH, JSON.stringify(rc, null, 2) + '\n')
