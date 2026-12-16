@@ -33,5 +33,5 @@ I am {{ age }} and my favorite food is {{ favorite_food }}.
 
 Output
 ```text
-I am 35 and my favourite food is pizza.
+I am 35 and my favorite food is pizza.
 ```

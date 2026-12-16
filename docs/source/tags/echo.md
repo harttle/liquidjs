@@ -16,5 +16,5 @@ Input
 
 Output
 ```text
-Bob, welcome to LiquidJS!
+Bob, welcome to liquidjs!
 ```
