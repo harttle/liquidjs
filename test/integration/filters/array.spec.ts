@@ -848,6 +848,11 @@ describe('filters/array', function () {
         { members },
         `false`)
     })
+    it('should use Liquid truthiness for expression result', async function () {
+      const items = [{ count: 0 }, { count: '' }]
+      await test(`{{ items | has_exp: "item", "item.count" | json }}`, { items }, `true`)
+      await test(`{{ items | has_exp: "item", "item.count" | json }}`, { items }, `false`, { jsTruthy: true })
+    })
   })
   describe('find', function () {
     const members = [
@@ -910,6 +915,11 @@ describe('filters/array', function () {
         { members },
         ``)
     })
+    it('should use Liquid truthiness for expression result', async function () {
+      const items = [{ v: false }, { v: null }, { v: 0, id: 1 }, { v: 1, id: 2 }]
+      await test(`{{ items | find_exp: "item", "item.v" | json }}`, { items }, `{"v":0,"id":1}`)
+      await test(`{{ items | find_exp: "item", "item.v" | json }}`, { items }, `{"v":1,"id":2}`, { jsTruthy: true })
+    })
   })
   describe('find_index', function () {
     const members = [
@@ -967,6 +977,11 @@ describe('filters/array', function () {
         `{{ members | find_index_exp: "item", "item.graduation_year == 2018" | json }}`,
         { members },
         ``)
+    })
+    it('should use Liquid truthiness for expression result', async function () {
+      const items = [{ label: '' }, { label: 'a' }]
+      await test(`{{ items | find_index_exp: "item", "item.label" | json }}`, { items }, `0`)
+      await test(`{{ items | find_index_exp: "item", "item.label" | json }}`, { items }, `1`, { jsTruthy: true })
     })
   })
 })

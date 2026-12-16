@@ -220,7 +220,7 @@ function * search_exp<T extends object> (this: FilterImpl, arr: T[], itemName: s
     this.context.push({ [itemName]: array[index] })
     const value = yield predicate.value(this.context)
     this.context.pop()
-    if (value) return [index, array[index]]
+    if (isTruthy(value, this.context)) return [index, array[index]]
   }
 }
 
