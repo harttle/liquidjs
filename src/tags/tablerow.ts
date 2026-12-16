@@ -1,5 +1,5 @@
 import { isValueToken, toEnumerable } from '../util'
-import { ValueToken, Liquid, Tag, evalToken, Emitter, Hash, TagToken, TopLevelToken, Context, Template, ParseStream } from '..'
+import { ValueToken, Liquid, Tag, evalToken, Emitter, Hash, TagToken, TopLevelToken, Context, Template, ParseStream, FilteredValueToken } from '..'
 import { TablerowloopDrop } from '../drop/tablerowloop-drop'
 import { Parser } from '../parser'
 import { Arguments } from '../template'
@@ -8,7 +8,7 @@ export default class extends Tag {
   variable: string
   args: Hash
   templates: Template[]
-  collection: ValueToken
+  collection: ValueToken | FilteredValueToken
   constructor (tagToken: TagToken, remainTokens: TopLevelToken[], liquid: Liquid, parser: Parser) {
     super(tagToken, remainTokens, liquid)
     const variable = this.tokenizer.readIdentifier()
@@ -41,11 +41,10 @@ export default class extends Tag {
     let collection = toEnumerable(yield evalToken(this.collection, ctx))
     const args = (yield this.args.render(ctx)) as Record<string, any>
     const offset = args.offset || 0
-    const limit = (args.limit === undefined) ? collection.length : args.limit
+    const end = (args.limit === undefined) ? collection.length : Math.max(offset + args.limit, 0)
 
-    collection = collection.slice(offset, offset + limit)
+    collection = collection.slice(Math.max(offset, 0), end)
     if (!collection.length) return
-
     if (!this.templates.length) return
 
     const cols = args.cols || collection.length
@@ -53,19 +52,24 @@ export default class extends Tag {
     const r = this.liquid.renderer
     const tablerowloop = new TablerowloopDrop(collection.length, cols, this.collection.getText(), this.variable)
     const scope = ctx.push({ tablerowloop })
-
-    for (let idx = 0; idx < collection.length; idx++, tablerowloop.next()) {
-      scope[this.variable] = collection[idx]
-      if (tablerowloop.col0() === 0) {
-        if (tablerowloop.row() !== 1) emitter.write('</tr>')
-        emitter.write(`<tr class="row${tablerowloop.row()}">`)
+    try {
+      for (let idx = 0; idx < collection.length; idx++, tablerowloop.next()) {
+        scope[this.variable] = collection[idx]
+        if (tablerowloop.col0() === 0) {
+          if (tablerowloop.row() !== 1) emitter.write('</tr>')
+          emitter.write(`<tr class="row${tablerowloop.row()}">`)
+        }
+        emitter.write(`<td class="col${tablerowloop.col()}">`)
+        ctx.continueCalled = ctx.breakCalled = false
+        yield r.renderTemplates(this.templates, ctx, emitter)
+        emitter.write('</td>')
+        if (ctx.breakCalled) break
       }
-      emitter.write(`<td class="col${tablerowloop.col()}">`)
-      yield r.renderTemplates(this.templates, ctx, emitter)
-      emitter.write('</td>')
+      if (collection.length) emitter.write('</tr>')
+    } finally {
+      ctx.continueCalled = ctx.breakCalled = false
+      ctx.pop()
     }
-    if (collection.length) emitter.write('</tr>')
-    ctx.pop()
   }
 
   public * children (): Generator<unknown, Template[]> {

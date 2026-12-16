@@ -100,7 +100,6 @@ describe('DoS related', function () {
       })).rejects.toThrow('output length limit exceeded')
     })
   })
-
   describe('#maxDepth', () => {
     function chain (depth: number, tag: string) {
       const templates: Record<string, string> = {}
@@ -168,6 +167,22 @@ describe('DoS related', function () {
     it('should enforce maxDepth in sync render', () => {
       const liquid = new Liquid({ templates: chain(3, 'include'), maxDepth: 2 })
       expect(() => liquid.parseAndRenderSync('{% include "t0" %}')).toThrow('template depth limit exceeded')
+    })
+  })
+
+  describe('range bounds', () => {
+    it('should throw when range bounds exceed Number.MAX_SAFE_INTEGER', async () => {
+      const liquid = new Liquid()
+      const src = '{% for i in (9007199254740992..9007199254740994) %}x{% endfor %}'
+      await expect(liquid.parseAndRender(src)).rejects.toThrow('range bounds exceed Number.MAX_SAFE_INTEGER')
+      expect(() => liquid.parseAndRenderSync(src)).toThrow('range bounds exceed Number.MAX_SAFE_INTEGER')
+      expect(() => liquid.parseAndRenderSync('{% for i in (-9007199254740994..-9007199254740992) %}x{% endfor %}')).toThrow('range bounds exceed Number.MAX_SAFE_INTEGER')
+      expect(() => liquid.parseAndRenderSync('{% for i in (1..n) %}x{% endfor %}', { n: 2 ** 53 + 2 })).toThrow('range bounds exceed Number.MAX_SAFE_INTEGER')
+      expect(() => liquid.parseAndRenderSync('{% assign n = 9007199254740 | times: 10000 %}{% for i in (n..n) %}x{% endfor %}')).toThrow('range bounds exceed Number.MAX_SAFE_INTEGER')
+    })
+    it('should render ranges with undefined bounds as empty', () => {
+      const liquid = new Liquid()
+      expect(liquid.parseAndRenderSync('{% for i in (1..missing) %}x{% endfor %}')).toBe('')
     })
   })
 

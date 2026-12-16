@@ -1,0 +1,42 @@
+name: Contributors
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+concurrency:
+  group: consolidate-contributors
+  cancel-in-progress: false
+jobs:
+  consolidate:
+    name: Consolidate contributors
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20'
+      - name: Install Dependencies
+        run: npm ci
+      - name: Consolidate contributors
+        id: consolidate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node bin/consolidate-contributors.js
+      - name: Create Pull Request
+        if: steps.consolidate.outputs.added != '0' && steps.consolidate.outputs.added != ''
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: 'docs: add new contributors [skip ci]'
+          branch: docs/consolidate-contributors
+          title: 'docs: add new contributors'
+          body-path: .github/contributors-pr-body.md
+          add-paths: |
+            .all-contributorsrc
+            README.md

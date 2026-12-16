@@ -18,7 +18,7 @@ export function isPromise<T> (val: any): val is Promise<T> {
 }
 
 export function isIterator (val: any): val is IterableIterator<any> {
-  return val && isFunction(val.next) && isFunction(val.throw) && isFunction(val.return)
+  return typeof val === 'object' && val !== null && isFunction(val.next) && isFunction(val.throw) && isFunction(val.return)
 }
 
 export function promisify<T1, T2> (fn: (arg1: T1, cb: (err: Error | null, result: T2) => void) => void): (arg1: T1) => Promise<T2>;
@@ -39,6 +39,18 @@ export function stringify (value: any): string {
   if (isNil(value)) return ''
   if (isArray(value)) return value.map(x => stringify(x)).join('')
   return String(value)
+}
+
+export function advanceCodePoints (str: string, from: number, count: number): number {
+  let index = from
+  for (let i = 0; i < count && index < str.length; i++) index += str.codePointAt(index)! > 0xFFFF ? 2 : 1
+  return index
+}
+
+export function codePointLength (str: string): number {
+  let length = 0
+  for (let index = 0; index < str.length; index = advanceCodePoints(str, index, 1)) length++
+  return length
 }
 
 export function readArrayElement (arr: any[], index: number, ownPropertyOnly: boolean) {
@@ -94,6 +106,12 @@ export function isArray (value: any): value is any[] {
 
 export function isArrayLike (value: any): value is any[] {
   return value && isNumber(value.length)
+}
+
+export function readSize (obj: any) {
+  if (hasOwnProperty.call(obj, 'size') || obj['size'] !== undefined) return obj['size']
+  if (isArray(obj) || isString(obj)) return obj.length
+  if (typeof obj === 'object') return Object.keys(obj).length
 }
 
 export function isIterable (value: any): value is Iterable<any> {

@@ -16,7 +16,7 @@ const scope = { foo }
 
 Input
 ```liquid
-{% foo | inspect %}
+{{ foo | inspect }}
 ```
 
 Output

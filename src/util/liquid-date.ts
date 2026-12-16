@@ -18,6 +18,32 @@ const dayNames = [
 ]
 const dayNamesShort = dayNames.map(name => name.slice(0, 3))
 
+const MAX_TIMEZONE_FORMATS = 100
+const timezoneFormats = new Map<string, Intl.DateTimeFormat>()
+const MAX_NAME_FORMATS = 100
+const nameFormats = new Map<string, Intl.DateTimeFormat>()
+
+// Same output as date.toLocaleString('en-US', { timeZone }), which builds a new Intl.DateTimeFormat on every call
+function formatInTimezone (date: Date, timeZone: string): string {
+  const DateTimeFormat = getDateTimeFormat()
+  if (!DateTimeFormat || isNaN(date.getTime())) return date.toLocaleString('en-US', { timeZone })
+  let format = timezoneFormats.get(timeZone)
+  if (!format) {
+    format = new DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric'
+    })
+    if (timezoneFormats.size >= MAX_TIMEZONE_FORMATS) timezoneFormats.clear()
+    timezoneFormats.set(timeZone, format)
+  }
+  return format.format(date)
+}
+
 /**
  * A date implementation with timezone info, just like Ruby date
  *
@@ -52,6 +78,15 @@ export class LiquidDate {
 
   getTime () {
     return this.displayDate.getTime()
+  }
+  /**
+   * The underlying UTC timestamp in milliseconds, unaffected by the display
+   * timezone. Use this (not `getTime()`) for timezone-invariant values like
+   * `%s`: `getTime()` reads `displayDate`, which is deliberately shifted by
+   * the display timezone offset so wall-clock getters can delegate to Date.
+   */
+  dateValue () {
+    return this.date.getTime()
   }
   getMilliseconds () {
     return this.displayDate.getMilliseconds()
@@ -113,7 +148,15 @@ export class LiquidDate {
     return !isNaN(this.getTime())
   }
   private format (options: Intl.DateTimeFormatOptions) {
-    return this.DateTimeFormat && this.DateTimeFormat(this.locale, options).format(this.displayDate)
+    if (!this.DateTimeFormat) return
+    const key = `${this.locale}|${JSON.stringify(options)}`
+    let format = nameFormats.get(key)
+    if (!format) {
+      format = this.DateTimeFormat(this.locale, options)
+      if (nameFormats.size >= MAX_NAME_FORMATS) nameFormats.clear()
+      nameFormats.set(key, format)
+    }
+    return format.format(this.displayDate)
   }
 
   /**
@@ -144,8 +187,8 @@ export class LiquidDate {
     return new LiquidDate(dateString, locale)
   }
   private static getTimezoneOffset (timezoneName: string, date: Date) {
-    const localDateString = date.toLocaleString('en-US', { timeZone: timezoneName })
-    const utcDateString = date.toLocaleString('en-US', { timeZone: 'UTC' })
+    const localDateString = formatInTimezone(date, timezoneName)
+    const utcDateString = formatInTimezone(date, 'UTC')
 
     const localDate = new Date(localDateString)
     const utcDate = new Date(utcDateString)

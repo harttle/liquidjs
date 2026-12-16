@@ -1,4 +1,4 @@
-import { toArray, argumentsToValue, toValue, stringify, caseInsensitiveCompare, orderedCompare, isArray, isNil, isArrayLike, readArrayElement, toEnumerable } from '../util'
+import { toArray, argumentsToValue, toValue, stringify, caseInsensitiveCompare, orderedCompare, isArray, isNil, isArrayLike, isNumber, readArrayElement, readSize, toEnumerable, advanceCodePoints, codePointLength } from '../util'
 import { arrayIncludes, equals, evalToken, isTruthy } from '../render'
 import { Value, FilterImpl } from '../template'
 import { Tokenizer } from '../parser'
@@ -41,7 +41,10 @@ export function * sort_natural<T> (this: FilterImpl, arr: T[], property?: string
   return yield * sortBy.call(this, arr, property, caseInsensitiveCompare)
 }
 
-export const size = (v: string | any[]) => v?.length || 0
+export const size = (v: any) => {
+  const size = isNil(v) ? 0 : readSize(v)
+  return isNumber(size) ? size : 0
+}
 
 export function * map (this: FilterImpl, arr: Scope[], property: string): IterableIterator<unknown> {
   const results = []
@@ -62,9 +65,16 @@ export function * sum (this: FilterImpl, arr: Scope[], property?: string): Itera
   return sum
 }
 
-export function compact<T> (this: FilterImpl, arr: T[]) {
+export function * compact<T> (this: FilterImpl, arr: T[], property?: string): IterableIterator<unknown> {
   const array = toArray(arr)
-  return Array.prototype.filter.call(array, x => !isNil(toValue(x)))
+  property = toValue(property)
+  if (isNil(property)) return Array.prototype.filter.call(array, x => !isNil(toValue(x)))
+  const results = []
+  for (const item of array) {
+    const value = yield this.context._getFromScope(item, stringify(property), false)
+    if (!isNil(toValue(value))) results.push(item)
+  }
+  return results
 }
 
 export function concat<T1, T2> (this: FilterImpl, v: T1[], arg: T2[] = []): (T1 | T2)[] {
@@ -102,31 +112,32 @@ export function slice<T> (this: FilterImpl, v: T[] | string, begin: number, leng
   v = toValue(v)
   if (isNil(v)) return []
   if (!isArray(v)) v = stringify(v)
-  begin = begin < 0 ? v.length + begin : begin
-  return isArray(v)
-    ? Array.prototype.slice.call(v, begin, begin + length)
-    : String.prototype.slice.call(v, begin, begin + length)
+  begin = begin < 0 ? (isArray(v) ? v.length : codePointLength(v)) + begin : begin
+  if (begin < 0 || length < 0) return isArray(v) ? [] : ''
+  if (isArray(v)) return Array.prototype.slice.call(v, begin, begin + length)
+  const start = advanceCodePoints(v, 0, begin)
+  return v.slice(start, advanceCodePoints(v, start, length))
 }
 
-function expectedMatcher (this: FilterImpl, expected: any): (v: any) => boolean {
+function * matches (this: FilterImpl, value: unknown, expected: unknown): Generator<unknown, boolean, any> {
   if (this.context.opts.jekyllWhere) {
-    return (v: any) => EmptyDrop.is(expected) ? equals(v, expected) : (isArray(v) ? arrayIncludes(v, expected) : equals(v, expected))
-  } else if (expected === undefined) {
-    return (v: any) => isTruthy(v, this.context)
-  } else {
-    return (v: any) => equals(v, expected)
+    if (EmptyDrop.is(expected)) return yield equals(value, expected)
+    if (isArray(value)) return yield arrayIncludes(value, expected)
+    return yield equals(value, expected)
   }
+  if (expected === undefined) return isTruthy(value, this.context)
+  return yield equals(value, expected)
 }
 
 function * filter<T extends object> (this: FilterImpl, include: boolean, arr: T[], property: string, expected: any): IterableIterator<unknown> {
-  const values: unknown[] = []
   arr = toArray(arr)
   const token = new Tokenizer(stringify(property)).readScopeValue()
+  const result: T[] = []
   for (const item of arr) {
-    values.push(yield evalToken(token, this.context.spawn(item)))
+    const value = yield evalToken(token, this.context.spawn(item))
+    if ((yield matches.call(this, value, expected)) === include) result.push(item)
   }
-  const matcher = expectedMatcher.call(this, expected)
-  return Array.prototype.filter.call(arr, (_, i) => matcher(values[i]) === include)
+  return result
 }
 
 function * filter_exp<T extends object> (this: FilterImpl, include: boolean, arr: T[], itemName: string, exp: string): IterableIterator<unknown> {
@@ -137,7 +148,7 @@ function * filter_exp<T extends object> (this: FilterImpl, include: boolean, arr
     this.context.push({ [itemName]: item })
     const value = yield keyTemplate.value(this.context)
     this.context.pop()
-    if (value === include) filtered.push(item)
+    if (isTruthy(value, this.context) === include) filtered.push(item)
   }
   return filtered
 }
@@ -187,10 +198,9 @@ export function * group_by_exp<T extends object> (this: FilterImpl, arr: T[], it
 function * search<T extends object> (this: FilterImpl, arr: T[], property: string, expected: string): IterableIterator<unknown> {
   const token = new Tokenizer(stringify(property)).readScopeValue()
   const array = toArray(arr)
-  const matcher = expectedMatcher.call(this, expected)
   for (let index = 0; index < array.length; index++) {
     const value = yield evalToken(token, this.context.spawn(array[index]))
-    if (matcher(value)) return [index, array[index]]
+    if (yield matches.call(this, value, expected)) return [index, array[index]]
   }
 }
 
@@ -201,7 +211,7 @@ function * search_exp<T extends object> (this: FilterImpl, arr: T[], itemName: s
     this.context.push({ [itemName]: array[index] })
     const value = yield predicate.value(this.context)
     this.context.pop()
-    if (value) return [index, array[index]]
+    if (isTruthy(value, this.context)) return [index, array[index]]
   }
 }
 
@@ -235,9 +245,19 @@ export function * find_exp<T extends object> (this: FilterImpl, arr: T[], itemNa
   return result ? result[1] : undefined
 }
 
-export function uniq<T> (this: FilterImpl, arr: T[]): T[] {
+export function * uniq<T> (this: FilterImpl, arr: T[], property?: string): IterableIterator<unknown> {
   arr = toArray(arr)
-  return [...new Set(arr)]
+  property = toValue(property)
+  if (isNil(property)) return [...new Set(arr)]
+  const seen = new Set()
+  const results = []
+  for (const item of arr) {
+    const value = toValue(yield this.context._getFromScope(item, stringify(property), false)) ?? null
+    if (seen.has(value)) continue
+    seen.add(value)
+    results.push(item)
+  }
+  return results
 }
 
 export function sample<T> (this: FilterImpl, v: T[] | string, count = 1): T | string | (T | string)[] {

@@ -76,6 +76,9 @@ describe('filters/date', function () {
       expect(liquid.parseAndRenderSync(tpl)).toEqual('Aug')
     })
   })
+  it('should return input that is not a valid date when a timezone is given', function () {
+    return test('{{ "not-a-date" | date: "%Y", "America/Chicago" }}|{{ "" | date: "%Y", "America/Chicago" }}', 'not-a-date|')
+  })
   it('should support "now"', function () {
     // sample: Thursday, February 2, 2023 at 6:25 pm +0000
     return test('{{ "now" | date }}', /\w+, \w+ \d+, \d\d\d\d at \d+:\d\d [ap]m [-+]\d\d\d\d/)
@@ -139,6 +142,18 @@ describe('filters/date', function () {
     })
     it('should support timezone name argument when DST is active', function () {
       return test('{{ "2021-06-01T23:00:00Z" | date: "%Y-%m-%dT%H:%M:%S", "America/New_York" }}', '2021-06-01T19:00:00')
+    })
+    it('should not shift %s by the timezone name argument', function () {
+      return test('{{ "2026-06-30T21:00:00Z" | date: "%s", "America/Toronto" }}', '1782853200')
+    })
+    it('should not shift %s by the timezone offset argument', function () {
+      return test('{{ "2026-06-30T21:00:00Z" | date: "%s", 360 }}', '1782853200')
+    })
+    it('should not shift %s by the timezoneOffset option', function () {
+      return test('{{ "2026-06-30T21:00:00Z" | date: "%s" }}', '1782853200', undefined, opts)
+    })
+    it('should truncate %s toward the epoch like Ruby strftime', function () {
+      return test('{{ "2026-06-30T17:00:00.500Z" | date: "%s" }}', '1782838800')
     })
     it('should offset date literal with timezone 00:00 specified', function () {
       return test('{{ "1990-12-31T23:00:00+00:00" | date: "%Y-%m-%dT%H:%M:%S"}}', '1990-12-31T17:00:00', undefined, opts)
@@ -244,6 +259,26 @@ describe('filters/date_to_rfc822', function () {
     const liquid = new Liquid({ preserveTimezones: true })
     const output = liquid.parseAndRenderSync('{{ "2008-11-07T13:07:54-08:00" | date_to_rfc822 }}')
     expect(output).toEqual('Fri, 07 Nov 2008 13:07:54 -0800')
+  })
+  it('should use English names regardless of locale', function () {
+    const liquid = new Liquid({ locale: 'zh-CN', preserveTimezones: true })
+    const output = liquid.parseAndRenderSync('{{ "2008-11-07T13:07:54-08:00" | date_to_rfc822 }}')
+    expect(output).toEqual('Fri, 07 Nov 2008 13:07:54 -0800')
+  })
+  it('should keep the offset of the input with preserveTimezones', function () {
+    const liquid = new Liquid({ locale: 'zh-CN', preserveTimezones: true, timezoneOffset: 0 })
+    const output = liquid.parseAndRenderSync('{{ "2008-11-07T23:30:00-08:00" | date_to_rfc822 }}')
+    expect(output).toEqual('Fri, 07 Nov 2008 23:30:00 -0800')
+  })
+  it('should convert to timezoneOffset without preserveTimezones', function () {
+    const liquid = new Liquid({ locale: 'zh-CN', timezoneOffset: 0 })
+    const output = liquid.parseAndRenderSync('{{ "2008-11-07T23:30:00-08:00" | date_to_rfc822 }}')
+    expect(output).toEqual('Sat, 08 Nov 2008 07:30:00 +0000')
+  })
+  it('should use timezoneOffset for a timestamp with preserveTimezones', function () {
+    const liquid = new Liquid({ locale: 'zh-CN', preserveTimezones: true, timezoneOffset: 480 })
+    const output = liquid.parseAndRenderSync('{{ 1226129400 | date_to_rfc822 }}')
+    expect(output).toEqual('Fri, 07 Nov 2008 23:30:00 -0800')
   })
 })
 describe('filters/date_to_string', function () {

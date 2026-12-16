@@ -11,7 +11,7 @@
 // Hiragana (Japanese): \u3040-\u309F
 // Hangul (Korean): \uAC00-\uD7AF
 import { FilterImpl } from '../template'
-import { assert, stringify } from '../util'
+import { advanceCodePoints, assert, codePointLength, stringify, toArray } from '../util'
 
 const rCJKWord = /[\u4E00-\u9FFF\uF900-\uFAFF\u3400-\u4DBF\u3040-\u309F\u30A0-\u30FF\uAC00-\uD7AF]/gu
 
@@ -32,14 +32,30 @@ export function prepend (this: FilterImpl, v: string, arg: string) {
   return rhs + lhs
 }
 
+function getTrimStart (str: string, chars: Set<string>): number {
+  let start = 0
+  for (const char of str) {
+    if (!chars.has(char)) break
+    start += char.length
+  }
+  return start
+}
+
+function getTrimEnd (str: string, chars: Set<string>, start = 0): number {
+  let end = str.length
+  while (end > start) {
+    const size = end - start >= 2 && str.codePointAt(end - 2)! > 0xFFFF ? 2 : 1
+    if (!chars.has(str.slice(end - size, end))) break
+    end -= size
+  }
+  return end
+}
+
 export function lstrip (this: FilterImpl, v: string, chars?: string) {
   const str = stringify(v)
   if (chars) {
     chars = stringify(chars)
-    for (let i = 0, set = new Set(chars); i < str.length; i++) {
-      if (!set.has(str[i])) return str.slice(i)
-    }
-    return ''
+    return str.slice(getTrimStart(str, new Set(chars)))
   }
   return str.trimStart()
 }
@@ -78,19 +94,23 @@ export function rstrip (this: FilterImpl, str: string, chars?: string) {
   str = stringify(str)
   if (chars) {
     chars = stringify(chars)
-    for (let i = str.length - 1, set = new Set(chars); i >= 0; i--) {
-      if (!set.has(str[i])) return str.slice(0, i + 1)
-    }
-    return ''
+    return str.slice(0, getTrimEnd(str, new Set(chars)))
   }
   return str.trimEnd()
 }
 
 export function split (this: FilterImpl, v: string, arg: string) {
   const str = stringify(v)
-  const arr = str.split(stringify(arg))
+  const sep = stringify(arg)
   // align to ruby split, which is the behavior of shopify/liquid
   // see: https://ruby-doc.org/core-2.4.0/String.html#method-i-split
+  // a single space splits on runs of ASCII whitespace and ignores leading whitespace
+  if (sep === ' ') {
+    const trimmed = str.replace(/^[ \t\n\v\f\r]+|[ \t\n\v\f\r]+$/g, '')
+    return trimmed === '' ? [] : trimmed.split(/[ \t\n\v\f\r]+/)
+  }
+  // an empty separator splits by code point, so astral characters stay whole
+  const arr = sep === '' ? Array.from(str) : str.split(sep)
   while (arr.length && arr[arr.length - 1] === '') arr.pop()
   return arr
 }
@@ -99,11 +119,8 @@ export function strip (this: FilterImpl, v: string, chars?: string) {
   const str = stringify(v)
   if (chars) {
     const set = new Set(stringify(chars))
-    let i = 0
-    let j = str.length - 1
-    while (set.has(str[i])) i++
-    while (j >= i && set.has(str[j])) j--
-    return str.slice(i, j + 1)
+    const start = getTrimStart(str, set)
+    return str.slice(start, getTrimEnd(str, set, start))
   }
   return str.trim()
 }
@@ -113,16 +130,22 @@ export function strip_newlines (this: FilterImpl, v: string) {
   return str.replace(/\r?\n/gm, '')
 }
 
+export function squish (this: FilterImpl, v: string) {
+  const str = stringify(v)
+  return str.replace(/\s+/g, ' ').trim()
+}
+
 export function capitalize (this: FilterImpl, str: string) {
   str = stringify(str)
-  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase()
+  const firstCharacterEnd = advanceCodePoints(str, 0, 1)
+  return str.slice(0, firstCharacterEnd).toUpperCase() + str.slice(firstCharacterEnd).toLowerCase()
 }
 
 export function replace (this: FilterImpl, v: string, pattern: string, replacement: string) {
   const str = stringify(v)
   pattern = stringify(pattern)
   replacement = stringify(replacement)
-  const parts = str.split(pattern)
+  const parts = pattern === '' ? ['', ...str, ''] : str.split(pattern)
   return parts.join(replacement)
 }
 
@@ -145,18 +168,21 @@ export function replace_last (this: FilterImpl, v: string, arg1: string, arg2: s
 export function truncate (this: FilterImpl, v: string, l = 50, o = '...') {
   const str = stringify(v)
   o = stringify(o)
-  if (str.length <= l) return v
-  return str.substring(0, l - o.length) + o
+  if (str.length <= l || advanceCodePoints(str, 0, l) >= str.length) return v
+  return str.slice(0, advanceCodePoints(str, 0, Math.max(l - codePointLength(o), 0))) + o
 }
 
 export function truncatewords (this: FilterImpl, v: string, words = 15, o = '...') {
   const str = stringify(v)
   o = stringify(o)
-  const arr = str.split(/\s+/)
   if (words <= 0) words = 1
-  let ret = arr.slice(0, words).join(' ')
-  if (arr.length >= words) ret += o
-  return ret
+  const limit = Math.floor(words)
+  const rWord = /\S+/g
+  const kept: string[] = []
+  let match: RegExpExecArray | null
+  while (kept.length < limit && (match = rWord.exec(str))) kept.push(match[0])
+  if (kept.length < limit || rWord.lastIndex >= str.length) return str
+  return kept.join(' ') + o
 }
 
 export function normalize_whitespace (this: FilterImpl, v: string) {
@@ -183,7 +209,8 @@ export function number_of_words (this: FilterImpl, input: string, mode?: 'cjk' |
   }
 }
 
-export function array_to_sentence_string (this: FilterImpl, array: unknown[], connector = 'and') {
+export function array_to_sentence_string (this: FilterImpl, input: unknown, connector = 'and') {
+  const array = toArray(input)
   connector = stringify(connector)
   switch (array.length) {
     case 0:

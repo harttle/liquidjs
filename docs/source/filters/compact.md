@@ -47,3 +47,14 @@ Output
 - sports
 - technology
 ```
+
+An optional argument specifies a property of the array's items. Items whose property is `nil` (or missing) are removed, and the items themselves are kept as they are.
+
+Input
+```liquid
+{% assign categorized_pages = site.pages | compact: "category" %}
+
+{% for page in categorized_pages %}
+- {{ page.title }}
+{% endfor %}
+```

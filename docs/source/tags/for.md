@@ -144,6 +144,26 @@ index index0 rindex rindex0
 5     4      1      0
 ```
 
+In nested loops, `forloop.parentloop` is the `forloop` object of the enclosing loop. It is `nil` when the loop is not nested:
+
+Input
+```liquid
+{% for i in (1..2) %}
+  {%- for j in (1..2) %}
+  {{ forloop.parentloop.index }}-{{ forloop.index }}
+  {%- endfor %}
+{%- endfor %}
+```
+
+Output
+```text
+
+  1-1
+  1-2
+  2-1
+  2-2
+```
+
 ## Parameters
 
 ### limit
@@ -261,7 +281,7 @@ Output
 6 5 4 3 2 1
 ```
 
-When used with additional parameters, order is important. Leading with `reversed` reverses the order of the loop before executing the other parameters.
+Parameter order is ignored by default: `limit` and `offset` are applied before `reversed`. When the [orderedFilterParameters](../tutorials/options.html#Parameter-Order) option is set to `true`, order is important. Leading with `reversed` reverses the order of the loop before executing the other parameters.
 
 Input
 ```liquid

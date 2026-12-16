@@ -62,7 +62,7 @@ export default class extends Tag {
 
     const childCtx = ctx.spawn()
     const scope = childCtx.bottom()
-    __assign(scope, yield hash.render(ctx))
+    __assign(scope, yield * hash.render(ctx))
     if (this.with) {
       const { value, alias } = this.with
       scope[alias || filepath] = yield evalToken(value, ctx)

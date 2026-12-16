@@ -1,7 +1,15 @@
 import { Liquid } from '../../../src/liquid'
 import { Drop } from '../../../src/drop/drop'
 import { Scope } from '../../../src/context/scope'
+import { Context } from '../../../src/context/context'
+import { Tag } from '../../../src/template/tag'
 import { mock, restore } from '../../stub/mockfs'
+
+class ThrowingTag extends Tag {
+  render () {
+    throw new Error('intended render error')
+  }
+}
 
 describe('tags/for', function () {
   let liquid: Liquid, scope: Scope
@@ -40,7 +48,7 @@ describe('tags/for', function () {
   it('should output forloop', async function () {
     const src = '{%for i in (1..1)%}{{forloop}}{%endfor%}'
     const html = await liquid.parseAndRender(src, scope)
-    return expect(html).toBe('{"i":0,"length":1,"name":"i-(1..1)"}')
+    return expect(html).toBe('{"i":0,"length":1,"name":"i-(1..1)","parentloop":null}')
   })
   it('should output forloop collection name', async function () {
     const src = '{%for c in alpha%}{{forloop.name}}-{{c}}{%endfor%}'
@@ -121,7 +129,13 @@ describe('tags/for', function () {
       return expect(html).toBe('b')
     })
 
-    it('should goto else when limit empties collection', async function () {
+    it('should goto else when offset skips every item', async function () {
+      const src = '{%for c in alpha offset:3%}a{%else%}b{%endfor%}'
+      const html = await liquid.parseAndRender(src, scope)
+      return expect(html).toBe('b')
+    })
+
+    it('should goto else for limit:0', async function () {
       const src = '{%for c in alpha limit:0%}a{%else%}b{%endfor%}'
       const html = await liquid.parseAndRender(src, scope)
       return expect(html).toBe('b')
@@ -131,6 +145,12 @@ describe('tags/for', function () {
       const src = '{%for c in alpha offset:10%}a{%else%}b{%endfor%}'
       const html = await liquid.parseAndRender(src, scope)
       return expect(html).toBe('b')
+    })
+
+    it('should goto else when offset:continue has no items left', async function () {
+      const src = '{%for c in alpha%}{{c}}{%endfor%}{%for c in alpha offset:continue%}{{c}}{%else%}b{%endfor%}'
+      const html = await liquid.parseAndRender(src, scope)
+      return expect(html).toBe('abcb')
     })
   })
 
@@ -146,6 +166,36 @@ describe('tags/for', function () {
             'false.3.2.true.3.1.0c\n'
     const html = await liquid.parseAndRender(src, scope)
     return expect(html).toBe(dst)
+  })
+  it('should support forloop.parentloop', async function () {
+    const src = '{% for i in (1..2) %}{% for j in (1..2) %}{% for k in (1..2) %}' +
+      '{{ forloop.parentloop.parentloop.index }}{{ forloop.parentloop.index }}{{ forloop.index }} ' +
+      '{% endfor %}{% endfor %}{% endfor %}'
+    const html = await liquid.parseAndRender(src, scope)
+    return expect(html).toBe('111 112 121 122 211 212 221 222 ')
+  })
+  it('should restore forloop.parentloop after an inner loop', async function () {
+    const src = '{% for i in (1..2) %}{% for j in (1..1) %}{% endfor %}{{ forloop.parentloop }}{% for k in (1..1) %}{{ forloop.parentloop.index }}{% endfor %}{% endfor %}'
+    const html = await liquid.parseAndRender(src, scope)
+    return expect(html).toBe('12')
+  })
+  it('should output nested forloop with its parentloop', async function () {
+    const src = '{% for i in (1..1) %}{% for j in (1..1) %}{{ forloop }}{% endfor %}{% endfor %}'
+    const html = await liquid.parseAndRender(src, scope)
+    return expect(html).toBe('{"i":0,"length":1,"name":"j-(1..1)","parentloop":{"i":0,"length":1,"name":"i-(1..1)","parentloop":null}}')
+  })
+  it('should restore forloop.parentloop after an error in the loop body', async function () {
+    const ctx = new Context(scope)
+    liquid.registerTag('throwingTag', ThrowingTag)
+    await expect(liquid.parseAndRender('{% for i in (1..1) %}{% throwingTag %}{% endfor %}', ctx)).rejects.toThrow('intended render error')
+    const html = await liquid.parseAndRender('{% for i in (1..1) %}{{ forloop.parentloop == nil }}{% endfor %}', ctx)
+    return expect(html).toBe('true')
+  })
+  it('should render forloop.parentloop as nil outside nested loops', async function () {
+    const engine = new Liquid({ strictVariables: true })
+    const src = '{% for i in (1..2) %}{% if forloop.parentloop == nil %}{{ i }}{% endif %}{% endfor %}'
+    const html = await engine.parseAndRender(src)
+    return expect(html).toBe('12')
   })
 
   describe('continue', function () {
@@ -262,6 +312,11 @@ describe('tags/for', function () {
       return expect(liquid.parseAndRender(src, scope))
         .resolves.toBe('2 2 ')
     })
+    it('should loop nothing for a negative limit', async function () {
+      const src = '{%for i in (0..5) limit:-1%}{{i}}{%endfor%}-{%for i in (0..5) offset:1 limit:-1%}{{i}}{%endfor%}'
+      const html = await liquid.parseAndRender(src, scope)
+      return expect(html).toBe('-')
+    })
   })
 
   describe('offset', function () {
@@ -295,6 +350,18 @@ describe('tags/for', function () {
       const html = await liquid.parseAndRender(src, { arr: [1, 2, 3, 4, 5] })
       return expect(html).toBe('12-345')
     })
+    it('should continue from a loop that itself uses offset:continue', async function () {
+      const src = '{%for i in arr offset:continue limit:2%}{{i}}{%endfor%}-' +
+        '{%for i in arr offset:continue limit:2%}{{i}}{%endfor%}-' +
+        '{%for i in arr offset:continue%}{{i}}{%endfor%}'
+      const html = await liquid.parseAndRender(src, { arr: [1, 2, 3, 4, 5] })
+      return expect(html).toBe('12-34-5')
+    })
+    it('should continue nothing after a fully iterated offset:continue loop', async function () {
+      const src = '{%for i in arr offset:continue%}{{i}}{%endfor%}-{%for i in arr offset:continue%}{{i}}{%else%}e{%endfor%}'
+      const html = await liquid.parseAndRender(src, { arr: [1, 2, 3] })
+      return expect(html).toBe('123-e')
+    })
     it('should continue nothing for fully iterated loop', async function () {
       const src = '{%for i in arr%}{{i}}{%endfor%}-{%for i in arr offset:continue%}{{i}}{%endfor%}'
       const html = await liquid.parseAndRender(src, { arr: [1, 2, 3, 4, 5] })
@@ -310,6 +377,21 @@ describe('tags/for', function () {
       const arr = [1, 2, 3, 4, 5]
       const html = await liquid.parseAndRender(src, { arr1: arr, arr2: arr })
       return expect(html).toBe('12345-12345')
+    })
+    it('should not skip items for a negative offset', async function () {
+      const src = '{%for i in (0..3) offset:-2%}{{i}}{%endfor%}'
+      const html = await liquid.parseAndRender(src, scope)
+      return expect(html).toBe('0123')
+    })
+    it('should count limit from a negative offset', async function () {
+      const src = '{%for i in (0..3) offset:-2 limit:3%}{{i}}{%endfor%}-{%for i in (0..5) offset:-2 limit:-1%}{{i}}{%endfor%}'
+      const html = await liquid.parseAndRender(src, scope)
+      return expect(html).toBe('0-')
+    })
+    it('should continue from a negative offset', async function () {
+      const src = '{%for i in (0..3) offset:-2%}a{{i}}{%endfor%}{%for i in (0..3) offset:continue%}b{{i}}{%endfor%}'
+      const html = await liquid.parseAndRender(src, scope)
+      return expect(html).toBe('a0a1a2a3b2b3')
     })
   })
 
@@ -433,6 +515,23 @@ describe('tags/for', function () {
       const src = '{% for i in someDrop %}{{forloop.name}} {%else%}EMPTY{%endfor%}'
       const html = liquid.parseAndRenderSync(src, { someDrop: new MockIterableDrop() })
       return expect(html).toBe('i-someDrop i-someDrop i-someDrop ')
+    })
+  })
+  describe('parenthesized filter chains', function () {
+    describe('when enabled', function () {
+      const ge = new Liquid({ groupedExpressions: true })
+      it('should support range with filtered RHS', function () {
+        const src = '{% for i in (1..(items | size)) %}{{i}} {% endfor %}'
+        const html = ge.parseAndRenderSync(src, { items: ['a', 'b', 'c'] })
+        expect(html).toBe('1 2 3 ')
+      })
+    })
+    describe('when disabled', function () {
+      const ge = new Liquid({ groupedExpressions: false })
+      it('should throw for range with filtered RHS', function () {
+        const src = '{% for i in (1..(items | size)) %}{{i}} {% endfor %}'
+        expect(() => ge.parseAndRenderSync(src, { items: ['a', 'b', 'c'] })).toThrow('invalid range syntax')
+      })
     })
   })
 })

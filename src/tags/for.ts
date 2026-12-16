@@ -1,4 +1,4 @@
-import { Hash, ValueToken, Liquid, Tag, evalToken, Emitter, TagToken, TopLevelToken, Context, Template, ParseStream } from '..'
+import { Hash, ValueToken, Liquid, Tag, evalToken, Emitter, TagToken, TopLevelToken, Context, Template, ParseStream, FilteredValueToken } from '..'
 import { assertEmpty, isValueToken, toEnumerable } from '../util'
 import { ForloopDrop } from '../drop/forloop-drop'
 import { Parser } from '../parser'
@@ -10,7 +10,7 @@ type valueOf<T> = T[keyof T]
 
 export default class extends Tag {
   variable: string
-  collection: ValueToken
+  collection: ValueToken | FilteredValueToken
   hash: Hash
   templates: Template[]
   elseTemplates: Template[]
@@ -42,8 +42,9 @@ export default class extends Tag {
   }
   * render (ctx: Context, emitter: Emitter): Generator<unknown, void | string, Template[]> {
     const r = this.liquid.renderer
+    let collection = toEnumerable(yield evalToken(this.collection, ctx))
     const continueKey = 'continue-' + this.variable + '-' + this.collection.getText()
-    ctx.push({ continue: ctx.getRegister(continueKey, {}) })
+    ctx.push({ continue: ctx.getRegister(continueKey, 0) })
     const hash = (yield this.hash.render(ctx)) as Record<string, any>
     ctx.pop()
 
@@ -51,32 +52,34 @@ export default class extends Tag {
       ? Object.keys(hash).filter(x => MODIFIERS.includes(x))
       : MODIFIERS.filter(x => hash[x] !== undefined)
 
-    let collection = toEnumerable(yield evalToken(this.collection, ctx))
     collection = modifiers.reduce((collection, modifier: valueOf<typeof MODIFIERS>) => {
       if (modifier === 'offset') return offset(collection, hash['offset'])
-      if (modifier === 'limit') return limit(collection, hash['limit'])
+      if (modifier === 'limit') return limit(collection, hash['limit'], hash['offset'])
       return reversed(collection)
     }, collection)
 
     ctx.setRegister(continueKey, (hash['offset'] || 0) + collection.length)
-
     if (!collection.length) {
       yield r.renderTemplates(this.elseTemplates, ctx, emitter)
       return
     }
-
-    if (!this.templates.length) return
-
-    const scope = ctx.push({ forloop: new ForloopDrop(collection.length, this.collection.getText(), this.variable) })
-    for (const item of collection) {
-      scope[this.variable] = item
+    const forloops = ctx.getRegister<ForloopDrop[]>('forloops', [])
+    const forloop = new ForloopDrop(collection.length, this.collection.getText(), this.variable, forloops[forloops.length - 1])
+    const scope = ctx.push({ forloop })
+    forloops.push(forloop)
+    try {
+      for (const item of collection) {
+        scope[this.variable] = item
+        ctx.continueCalled = ctx.breakCalled = false
+        yield r.renderTemplates(this.templates, ctx, emitter)
+        if (ctx.breakCalled) break
+        scope.forloop.next()
+      }
+    } finally {
       ctx.continueCalled = ctx.breakCalled = false
-      yield r.renderTemplates(this.templates, ctx, emitter)
-      if (ctx.breakCalled) break
-      scope.forloop.next()
+      forloops.pop()
+      ctx.pop()
     }
-    ctx.continueCalled = ctx.breakCalled = false
-    ctx.pop()
   }
 
   public * children (): Generator<unknown, Template[]> {
@@ -107,9 +110,11 @@ function reversed<T> (arr: Array<T>) {
 }
 
 function offset<T> (arr: Array<T>, count: number) {
-  return arr.slice(count)
+  return arr.slice(Math.max(count, 0))
 }
 
-function limit<T> (arr: Array<T>, count: number) {
-  return arr.slice(0, count)
+// Like Ruby Liquid, the loop ends at offset + limit, so a negative offset takes away from the limit.
+function limit<T> (arr: Array<T>, count: number, offset: number) {
+  if (count === undefined) return arr
+  return arr.slice(0, Math.max(Number(count) + Math.min(Number(offset) || 0, 0), 0))
 }

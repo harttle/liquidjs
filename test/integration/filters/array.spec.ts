@@ -110,6 +110,10 @@ describe('filters/array', function () {
       const posts = [{ category: 'foo' }, { category: 'bar' }, { foo: 'bar' }]
       return test('{{posts | map: "category" | compact}}', { posts }, 'foobar')
     })
+    it('should compact by property', function () {
+      const posts = [{ title: 'a', category: 'foo' }, { title: 'b' }, { title: 'c', category: null }, { title: 'd', category: false }]
+      return test('{{posts | compact: "category" | map: "title" | join: ","}}', { posts }, 'a,d')
+    })
   })
 
   describe('concat', () => {
@@ -257,6 +261,13 @@ describe('filters/array', function () {
     it('should return 0 for nil', () => test('{{ nil | size }}', '0'))
     it('should return 0 for undefined', () => test('{{ foo | size }}', '0'))
     it('should work for string', () => test('{{ "foo" | size }}', {}, '3'))
+    it('should return key count for object', () => test('{{ obj | size }}', { obj: { a: 1, b: 2 } }, '2'))
+    it('should match <object>.size notation', () => test('{{ obj | size }}|{{ obj.size }}', { obj: { a: 1, b: { c: 2 } } }, '2|2'))
+    it('should return 0 when size is not a number', () => {
+      class Sized { size () { return 1 } }
+      return test('{{ obj | size }}', { obj: new Sized() }, '0')
+    })
+    it('should return 0 for empty object', () => test('{{ obj | size }}', { obj: {} }, '0'))
   })
   describe('first', function () {
     it('should support first', () => test(
@@ -288,6 +299,20 @@ describe('filters/array', function () {
     it('should slice substr by -2,2', () => test('{{ "abc" | slice: -2, 2 }}', 'bc'))
     it('should support array', () => test('{{ "1,2,3,4" | split: "," | slice: 1,2 | join }}', '2 3'))
     it('should return empty array for nil value', () => test('{{ nil | slice: 0 }}', ''))
+    it('should return empty when begin is out of negative range', () => test('{{ "hello" | slice: -10, 2 }}', ''))
+    it('should return empty when length is negative', () => test('{{ "Liquid" | slice: 1, -2 }}', ''))
+    it('should slice a surrogate pair as one character', () => test('{{ "a😀b" | slice: 1, 1 }}', '😀'))
+    it('should slice after a surrogate pair', () => test('{{ "a😀b" | slice: 2, 1 }}', 'b'))
+    it('should slice from the start across a surrogate pair', () => test('{{ "😀a😀b" | slice: 0, 3 }}', '😀a😀'))
+    it('should slice a surrogate pair at the end', () => test('{{ "ab😀" | slice: 2, 5 }}', '😀'))
+    it('should slice by negative offset in code points', () => test('{{ "a😀b" | slice: -2, 2 }}', '😀b'))
+    it('should slice a surrogate pair by negative offset', () => test('{{ "a😀b" | slice: -2, 1 }}', '😀'))
+    it('should slice a surrogate pair with default length', () => test('{{ "a😀b" | slice: 1 }}', '😀'))
+    it('should return empty for zero length on a surrogate pair', () => test('{{ "a😀b" | slice: 1, 0 }}', ''))
+    it('should return empty when begin is past the last code point', () => test('{{ "a😀b" | slice: 3, 1 }}', ''))
+    it('should slice ZWJ sequences by code points', () => test('{{ s | slice: 1, 1 }}', { s: '\u{1F468}‍\u{1F469}' }, '‍'))
+    it('should keep a lone surrogate in the input', () => test('{{ s | slice: 1, 1 }}', { s: 'a\ud83db' }, '\ud83d'))
+    it('should return empty array when begin is out of negative range', () => test('{{ "1,2,3,4,5" | split: "," | slice: -10, 2 | join: "," }}', ''))
   })
   describe('sort', function () {
     it('should support sort', function () {
@@ -408,6 +433,17 @@ describe('filters/array', function () {
     })
     it('should uniq falsy value', function () {
       return test('{{"" | uniq | join: ","}}', '')
+    })
+    it('should uniq by property', function () {
+      const products = [
+        { title: 'Vacuum', type: 'living room' },
+        { title: 'Spatula', type: 'kitchen' },
+        { title: 'Television', type: 'living room' },
+        { title: 'Coffee mug' },
+        { title: 'Garlic press', type: 'kitchen' },
+        { title: 'Sneakers', type: null }
+      ]
+      return test('{{products | uniq: "type" | map: "title" | join: ","}}', { products }, 'Vacuum,Spatula,Coffee mug')
     })
   })
   describe('where', function () {
@@ -607,6 +643,10 @@ describe('filters/array', function () {
         `
       return test(tpl, scope, html)
     })
+    it('should select items whose exp is truthy', function () {
+      return test('{{ products | where_exp: "item", "item.type" | map: "title" | join: "," }}', { products },
+        'Vacuum,Spatula,Television,Garlic press')
+    })
   })
   describe('reject', function () {
     const products = [
@@ -689,6 +729,10 @@ describe('filters/array', function () {
         - Spatula
         - Garlic press
         `)
+    })
+    it('should reject items whose exp is truthy', function () {
+      return test('{{ products | reject_exp: "item", "item.type" | map: "title" | join: "," }}', { products },
+        'Coffee mug,Limited edition sneakers,Boring sneakers')
     })
   })
   describe('group_by', function () {
@@ -827,6 +871,11 @@ describe('filters/array', function () {
         { members },
         `false`)
     })
+    it('should use Liquid truthiness for expression result', async function () {
+      const items = [{ count: 0 }, { count: '' }]
+      await test(`{{ items | has_exp: "item", "item.count" | json }}`, { items }, `true`)
+      await test(`{{ items | has_exp: "item", "item.count" | json }}`, { items }, `false`, { jsTruthy: true })
+    })
   })
   describe('find', function () {
     const members = [
@@ -889,6 +938,11 @@ describe('filters/array', function () {
         { members },
         ``)
     })
+    it('should use Liquid truthiness for expression result', async function () {
+      const items = [{ v: false }, { v: null }, { v: 0, id: 1 }, { v: 1, id: 2 }]
+      await test(`{{ items | find_exp: "item", "item.v" | json }}`, { items }, `{"v":0,"id":1}`)
+      await test(`{{ items | find_exp: "item", "item.v" | json }}`, { items }, `{"v":1,"id":2}`, { jsTruthy: true })
+    })
   })
   describe('find_index', function () {
     const members = [
@@ -946,6 +1000,11 @@ describe('filters/array', function () {
         `{{ members | find_index_exp: "item", "item.graduation_year == 2018" | json }}`,
         { members },
         ``)
+    })
+    it('should use Liquid truthiness for expression result', async function () {
+      const items = [{ label: '' }, { label: 'a' }]
+      await test(`{{ items | find_index_exp: "item", "item.label" | json }}`, { items }, `0`)
+      await test(`{{ items | find_index_exp: "item", "item.label" | json }}`, { items }, `1`, { jsTruthy: true })
     })
   })
 })

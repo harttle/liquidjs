@@ -18,6 +18,22 @@ describe('util/strftime', function () {
     it('should format %y as 2-digit year', function () {
       expect(t(now, '%y')).toBe('16')
     })
+    it('should format %C and %y from the numeric year', function () {
+      const year999 = new TestDate('0999-06-15 00:00:00')
+      expect(t(year999, '%C')).toBe('09')
+      expect(t(year999, '%y')).toBe('99')
+      const year2005 = new TestDate('2005-06-15 00:00:00')
+      expect(t(year2005, '%y')).toBe('05')
+      expect(t(year2005, '%-y')).toBe('5')
+    })
+    it('should pad %Y to 4 digits', function () {
+      const year1 = new TestDate('0001-01-01T00:00:00')
+      expect(t(year1, '%Y')).toBe('0001')
+      expect(t(year1, '%-Y')).toBe('1')
+      const yearMinus5 = new TestDate('-000005-06-15T00:00:00')
+      expect(t(yearMinus5, '%05Y')).toBe('-0005')
+      expect(t(yearMinus5, '%_5Y')).toBe('   -5')
+    })
     describe('%j', function () {
       it('should format %j as day of year', function () {
         expect(t(then, '%j')).toBe('066')
@@ -87,6 +103,15 @@ describe('util/strftime', function () {
       expect(t(time, '%10N')).toBe('1290000000')
       expect(t(time, '%0N')).toBe('129000000')
     })
+    it('should zero pad %N for sub-100ms fractional seconds', function () {
+      const time = new TestDate('2019-12-15 01:21:00.005')
+      expect(t(time, '%N')).toBe('005000000')
+      expect(t(time, '%3N')).toBe('005')
+      expect(t(time, '%6N')).toBe('005000')
+      const tens = new TestDate('2019-12-15 01:21:00.050')
+      expect(t(tens, '%N')).toBe('050000000')
+      expect(t(tens, '%2N')).toBe('05')
+    })
     it('should format %p as upper cased am/pm', function () {
       expect(t(now, '%p')).toBe('PM')
       expect(t(then, '%p')).toBe('AM')
@@ -131,6 +156,36 @@ describe('util/strftime', function () {
     it('should format %W as week of year, starts with 1', function () {
       expect(t(now, '%W')).toBe('01')
     })
+    it('should format %U and %W as 00 before the first Sunday/Monday', function () {
+      // 2021-01-01 is a Friday
+      expect(t(new TestDate('2021-01-01 12:00:00'), '%U %W')).toBe('00 00')
+      expect(t(new TestDate('2021-01-03 12:00:00'), '%U %W')).toBe('01 00')
+      expect(t(new TestDate('2021-01-04 12:00:00'), '%U %W')).toBe('01 01')
+    })
+    it('should keep Sunday in the previous %W week', function () {
+      // 2000-01-02 is a Sunday
+      expect(t(new TestDate('2000-01-02 12:00:00'), '%W')).toBe('00')
+      expect(t(new TestDate('2000-01-09 12:00:00'), '%W')).toBe('01')
+    })
+    it('should format %U and %W when January 1st is the start day', function () {
+      // 2006-01-01 is a Sunday, 2007-01-01 is a Monday
+      expect(t(new TestDate('2006-07-05 12:00:00'), '%U %W')).toBe('27 27')
+      expect(t(new TestDate('2007-01-01 12:00:00'), '%U %W')).toBe('00 01')
+    })
+    it('should format %G, %g and %V as ISO 8601 week-based year and week', function () {
+      expect(t(now, '%G-W%V-%u')).toBe('2016-W01-1')
+      expect(t(then, '%G %g %V')).toBe('2016 16 09')
+    })
+    it('should put early January days in the last ISO week of the previous year', function () {
+      expect(t(new TestDate('2016-01-03 12:00:00'), '%G %g %V')).toBe('2015 15 53')
+      expect(t(new TestDate('2021-01-03 12:00:00'), '%G %g %V')).toBe('2020 20 53')
+      expect(t(new TestDate('2010-01-03 12:00:00'), '%G %g %V')).toBe('2009 09 53')
+    })
+    it('should put late December days in the first ISO week of the next year', function () {
+      expect(t(new TestDate('2008-12-29 12:00:00'), '%G %g %V')).toBe('2009 09 01')
+      expect(t(new TestDate('2024-12-30 12:00:00'), '%G %g %V')).toBe('2025 25 01')
+      expect(t(new TestDate('2020-12-31 12:00:00'), '%G %g %V')).toBe('2020 20 53')
+    })
   })
 
   describe('Time zone', () => {
@@ -159,6 +214,22 @@ describe('util/strftime', function () {
 
     it('should format %c as local string', function () {
       expect(t(now, '%c')).toBe(now.toLocaleString())
+    })
+    it('should format %D as %m/%d/%y and %F as %Y-%m-%d', function () {
+      expect(t(now, '%D')).toBe('01/04/16')
+      expect(t(now, '%F')).toBe('2016-01-04')
+    })
+    it('should format %T as %H:%M:%S and %R as %H:%M', function () {
+      expect(t(now, '%T')).toBe('13:15:23')
+      expect(t(then, '%R')).toBe('03:05')
+    })
+    it('should format %r as %I:%M:%S %p', function () {
+      expect(t(now, '%r')).toBe('01:15:23 PM')
+      expect(t(then, '%r')).toBe('03:05:03 AM')
+    })
+    it('should pad combinations with spaces', function () {
+      expect(t(now, '%12F')).toBe('  2016-01-04')
+      expect(t(now, '%012F')).toBe('002016-01-04')
     })
   })
 

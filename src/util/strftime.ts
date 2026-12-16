@@ -25,12 +25,27 @@ function getDayOfYear (d: LiquidDate) {
   return num + d.getDate()
 }
 function getWeekOfYear (d: LiquidDate, startDay: number) {
-  // Skip to startDay of this week
-  const now = getDayOfYear(d) + (startDay - d.getDay())
-  // Find the first startDay of the year
-  const jan1 = new Date(d.getFullYear(), 0, 1)
-  const then = (7 - jan1.getDay() + startDay)
-  return String(Math.floor((now - then) / 7) + 1)
+  // Days before the first startDay of the year belong to week 0
+  const daysSinceStartDay = (d.getDay() - startDay + 7) % 7
+  return String(Math.floor((getDayOfYear(d) - 1 - daysSinceStartDay + 7) / 7))
+}
+function isoWeeksInYear (year: number) {
+  // A year has 53 ISO weeks when it starts on a Thursday, or on a Wednesday in a leap year
+  const p = (y: number) => ((y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400)) % 7 + 7) % 7
+  return p(year) === 4 || p(year - 1) === 3 ? 53 : 52
+}
+function getISOWeek (d: LiquidDate) {
+  // ISO 8601: weeks start on Monday and week 1 contains the year's first Thursday
+  let year = d.getFullYear()
+  let week = Math.floor((getDayOfYear(d) - (d.getDay() || 7) + 10) / 7)
+  if (week < 1) {
+    year -= 1
+    week = isoWeeksInYear(year)
+  } else if (week > isoWeeksInYear(year)) {
+    year += 1
+    week = 1
+  }
+  return { year, week }
 }
 function isLeapYear (d: LiquidDate) {
   const year = d.getFullYear()
@@ -48,13 +63,16 @@ function ordinal (d: LiquidDate) {
   }
 }
 function century (d: LiquidDate) {
-  return parseInt(d.getFullYear().toString().substring(0, 2), 10)
+  return Math.floor(d.getFullYear() / 100)
 }
 
 // default to 0
 const padWidths: Record<string, number> = {
+  C: 2,
   d: 2,
   e: 2,
+  g: 2,
+  G: 4,
   H: 2,
   I: 2,
   j: 3,
@@ -65,10 +83,22 @@ const padWidths: Record<string, number> = {
   M: 2,
   S: 2,
   U: 2,
-  W: 2
+  V: 2,
+  W: 2,
+  y: 2,
+  Y: 4
 }
 
-const padSpaceChars = new Set('aAbBceklpP')
+const padSpaceChars = new Set('aAbBceklpPDFrRT')
+
+// conversions that expand to other conversions, as in Ruby's strftime
+const combinations: Record<string, string> = {
+  D: '%m/%d/%y',
+  F: '%Y-%m-%d',
+  r: '%I:%M:%S %p',
+  R: '%H:%M',
+  T: '%H:%M:%S'
+}
 
 function getTimezoneOffset (d: LiquidDate, opts: FormatOptions) {
   const nOffset = Math.abs(d.getTimezoneOffset())
@@ -90,6 +120,8 @@ const formatCodes: Record<string, FormatCodeHandler> = {
   C: (d: LiquidDate) => century(d),
   d: (d: LiquidDate) => d.getDate(),
   e: (d: LiquidDate) => d.getDate(),
+  g: (d: LiquidDate) => (getISOWeek(d).year % 100 + 100) % 100,
+  G: (d: LiquidDate) => getISOWeek(d).year,
   H: (d: LiquidDate) => d.getHours(),
   I: (d: LiquidDate) => String(d.getHours() % 12 || 12),
   j: (d: LiquidDate) => getDayOfYear(d),
@@ -101,21 +133,22 @@ const formatCodes: Record<string, FormatCodeHandler> = {
   N: (d: LiquidDate, opts: FormatOptions) => {
     const width = Number(opts.width) || 9
     assertPadWidth(width)
-    const str = String(d.getMilliseconds()).slice(0, width)
+    const str = padStart(String(d.getMilliseconds()), 3, '0').slice(0, width)
     return padEnd(str, width, '0')
   },
   p: (d: LiquidDate) => (d.getHours() < 12 ? 'AM' : 'PM'),
   P: (d: LiquidDate) => (d.getHours() < 12 ? 'am' : 'pm'),
   q: (d: LiquidDate) => ordinal(d),
-  s: (d: LiquidDate) => Math.round(d.getTime() / 1000),
+  s: (d: LiquidDate) => Math.floor(d.dateValue() / 1000),
   S: (d: LiquidDate) => d.getSeconds(),
   u: (d: LiquidDate) => d.getDay() || 7,
   U: (d: LiquidDate) => getWeekOfYear(d, 0),
+  V: (d: LiquidDate) => getISOWeek(d).week,
   w: (d: LiquidDate) => d.getDay(),
   W: (d: LiquidDate) => getWeekOfYear(d, 1),
   x: (d: LiquidDate) => d.toLocaleDateString(),
   X: (d: LiquidDate) => d.toLocaleTimeString(),
-  y: (d: LiquidDate) => d.getFullYear().toString().slice(2, 4),
+  y: (d: LiquidDate) => (d.getFullYear() % 100 + 100) % 100,
   Y: (d: LiquidDate) => d.getFullYear(),
   z: getTimezoneOffset,
   Z: (d: LiquidDate, opts: FormatOptions) => d.getTimeZoneName() || getTimezoneOffset(d, opts),
@@ -124,6 +157,9 @@ const formatCodes: Record<string, FormatCodeHandler> = {
   '%': () => '%'
 }
 formatCodes.h = formatCodes.b
+for (const [conversion, pattern] of Object.entries(combinations)) {
+  formatCodes[conversion] = (d: LiquidDate) => strftime(d, pattern)
+}
 
 export function strftime (d: LiquidDate, formatStr: string) {
   let output = ''
@@ -156,5 +192,6 @@ function format (d: LiquidDate, match: RegExpExecArray) {
   else if (flags['0']) padChar = '0'
   if (flags['-']) padWidth = 0
   else assertPadWidth(padWidth)
+  if (padChar === '0' && ret[0] === '-') return '-' + padStart(ret.slice(1), padWidth - 1, padChar)
   return padStart(ret, padWidth, padChar)
 }

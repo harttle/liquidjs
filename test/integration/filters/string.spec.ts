@@ -22,6 +22,10 @@ describe('filters/string', function () {
     it('should return "falseabc" for "abc", false', () => test('{{ "abc" | prepend: false }}', 'falseabc'))
   })
   describe('capitalize', function () {
+    it('should capitalize a leading supplementary-plane letter', () =>
+      test('{{ "\u{10428}BC" | capitalize }}', '\u{10400}bc'))
+    it('should lowercase supplementary-plane letters after the first character', () =>
+      test('{{ "ab\u{10400}" | capitalize }}', 'Ab\u{10428}'))
     it('should capitalize first', () => test('{{ "i am good" | capitalize }}', 'I am good'))
     it('should return empty for nil', () => test('{{ nil | capitalize }}', ''))
     it('should return empty for undefined', async () => test('{{ foo | capitalize }}', ''))
@@ -79,6 +83,15 @@ describe('filters/string', function () {
         '{{ my_array | first }}'
       return test(src, 'apples')
     })
+    it('should split by code point for an empty separator', function () {
+      return test('{{ "😀ab" | split: "" | join: "|" }}', '😀|a|b')
+    })
+    it('should split on any whitespace for a single space, like Ruby', function () {
+      return test('{{ "  one  two\nthree " | split: " " | join: "|" }}', 'one|two|three')
+    })
+    it('should not split on non-ASCII spaces for a single space, like Ruby', function () {
+      return test('{{ s | split: " " | join: "|" }}', { s: 'a\u00a0b c\u3000d' }, 'a\u00a0b|c\u3000d')
+    })
   })
   describe('upcase', function () {
     it('should support upcase', () => test('{{ "Parker Moore" | upcase }}', 'PARKER MOORE'))
@@ -108,6 +121,12 @@ describe('filters/string', function () {
   it('should support replace', function () {
     return test('{{ "Take my protein pills and put my helmet on" | replace: "my", "your" }}',
       'Take your protein pills and put your helmet on')
+  })
+  it('should replace an undefined pattern at every character boundary', function () {
+    return test('{{ "a🍰b" | replace: missing, "#" }}', '#a#🍰#b#')
+  })
+  it('should replace an empty pattern once in an empty string', function () {
+    return test('{{ "" | replace: "", "#" }}', '#')
   })
   it('should support replace with undefined replacement', function () {
     return test('{{ "Take my protein pills and put my helmet on" | replace: "my" }}',
@@ -141,6 +160,23 @@ describe('filters/string', function () {
       'much room for activities!')
     await test('{{ "&[]{}" | strip: "&[]{}" }}', '')
   })
+  describe.each(['lstrip', 'rstrip', 'strip'])('%s with Unicode characters', filter => {
+    it.each([
+      ['𠮷𠮷text𠮷', '𠮷', ['text𠮷', '𠮷𠮷text', 'text']],
+      ['𠮷𠮶𠮷', '𠮷', ['𠮶𠮷', '𠮷𠮶', '𠮶']],
+      ['a𠮷text𠮷a', 'a𠮷', ['text𠮷a', 'a𠮷text', 'text']],
+      ['𠮷𠮷', '𠮷', ['', '', '']],
+      ['𠮶text𠮶', '𠮷', ['𠮶text𠮶', '𠮶text𠮶', '𠮶text𠮶']],
+      ['', '𠮷', ['', '', '']],
+      ['\uD842text\uD842', '\uD842', ['text\uD842', '\uD842text', 'text']],
+      ['\uD842𠮷x𠮷\uDFB7', '\uD842,\uDFB7', ['𠮷x𠮷\uDFB7', '\uD842𠮷x𠮷', '𠮷x𠮷']]
+    ])('should trim %s using %s', async (input, chars, outputs) => {
+      const expected = outputs[['lstrip', 'rstrip', 'strip'].indexOf(filter)]
+      const source = `{{ input | ${filter}: chars }}`
+      await test(source, { input, chars }, expected)
+      expect(liquid.parseAndRenderSync(source, { input, chars })).toBe(expected)
+    })
+  })
   it('should support strip_newlines', function () {
     return test('{% capture string_with_newlines %}\n' +
             'Hello\nthere\n{% endcapture %}' +
@@ -152,6 +188,26 @@ describe('filters/string', function () {
             'Hello\r\nthere\n{% endcapture %}' +
             '{{ string_with_newlines | strip_newlines }}',
     'Hellothere')
+  })
+  describe('squish', function () {
+    it('should collapse whitespace between words', function () {
+      return test('{{ "Hello   World!" | squish }}', 'Hello World!')
+    })
+    it('should strip leading and trailing whitespace', function () {
+      return test('{{ "  HelloWorld!  " | squish }}', 'HelloWorld!')
+    })
+    it('should treat newlines and tabs as whitespace', function () {
+      return test('{{ " \n\t\r\nHello  \n\t World!  \n" | squish }}', 'Hello World!')
+    })
+    it('should return empty string for whitespace only', function () {
+      return test('{{ " \n\t " | squish }}', '')
+    })
+    it('should stringify a number', function () {
+      return test('{{ 5 | squish }}', '5')
+    })
+    it('should return empty string for undefined', function () {
+      return test('{{ nosuchthing | squish }}', '')
+    })
   })
   describe('truncate', function () {
     it('should truncate when string too long', function () {
@@ -182,6 +238,30 @@ describe('filters/string', function () {
     it('should default to 50', function () {
       return test('{{ "1234567890123456789012345678901234567890123456789abc" | truncate }}', '12345678901234567890123456789012345678901234567...')
     })
+    it('should count code points rather than UTF-16 code units', function () {
+      return test('{{ "😀😀😀😀" | truncate: 6 }}', '😀😀😀😀')
+    })
+    it('should truncate by code points', function () {
+      return test('{{ "😀😀😀😀😀😀😀" | truncate: 6 }}', '😀😀😀...')
+    })
+    it('should truncate by code points with empty ellipsis', function () {
+      return test('{{ "😀😀😀😀😀😀" | truncate: 5, "" }}', '😀😀😀😀😀')
+    })
+    it('should cut after a leading code point', function () {
+      return test('{{ "a😀😀😀😀😀" | truncate: 4, "" }}', 'a😀😀😀')
+    })
+    it('should count the length of the ellipsis by code points', function () {
+      return test('{{ "abcdef" | truncate: 4, "😀😀" }}', 'ab😀😀')
+    })
+    it('should count ZWJ sequences by code points', function () {
+      return test('{{ s | truncate: 3, "" }}', { s: '\u{1F468}‍\u{1F469}‍\u{1F467}' }, '\u{1F468}‍\u{1F469}')
+    })
+    it('should count combining marks by code points', function () {
+      return test('{{ s | truncate: 4, "" }}', { s: 'café' }, 'cafe')
+    })
+    it('should keep a lone surrogate in the input', function () {
+      return test('{{ s | truncate: 3, "" }}', { s: 'a\ud83db\ude00c' }, 'a\ud83db')
+    })
   })
   describe('truncatewords', function () {
     it('should truncate to 1 words if less than 1', function () {
@@ -207,11 +287,26 @@ describe('filters/string', function () {
     it('should allow multiple space chars between', function () {
       return test('{{ "1 \t2  3 \n4" | truncatewords: 3 }}', '1 2 3...')
     })
-    it('should show ellipsis if length is exactly len', function () {
-      return test('{{ "1 2 3" | truncatewords: 3 }}', '1 2 3...')
+    it('should not add the ellipsis when the word count is exactly len', function () {
+      return test('{{ "1 2 3" | truncatewords: 3 }}', '1 2 3')
+    })
+    it('should not add the ellipsis to a single word at len 1', function () {
+      return test('{{ "one" | truncatewords: 1 }}', 'one')
     })
     it('should default len to 15', function () {
-      return test('{{ "1 2 3 4 5 6 7 8 9 a b c d e f" | truncatewords }}', '1 2 3 4 5 6 7 8 9 a b c d e f...')
+      return test('{{ "a b c d e f g h i j k l m n o p q" | truncatewords }}', 'a b c d e f g h i j k l m n o...')
+    })
+    it('should keep untruncated input whitespace', function () {
+      return test('[{{ "  one   two " | truncatewords: 5 }}]', '[  one   two ]')
+    })
+    it('should count the empty field left by trailing whitespace', function () {
+      return test('[{{ "one two three " | truncatewords: 3 }}]', '[one two three...]')
+    })
+    it('should ignore leading whitespace when counting words', function () {
+      return test('{{ "  Ground control to Major Tom." | truncatewords: 3 }}', 'Ground control to...')
+    })
+    it('should keep trailing whitespace when not truncating', function () {
+      return test('{{ "1 2 3 " | truncatewords: 5 }}', '1 2 3 ')
     })
   })
   describe('remove_last', function () {
@@ -353,6 +448,16 @@ describe('filters/string', function () {
     it('should handle an array of mixed types', async () => {
       const html = await liquid.parseAndRender('{{ "foo,bar,baz" | split: "," | array_to_sentence_string }}')
       expect(html).toEqual('foo, bar, and baz')
+    })
+
+    it('should render nil as an empty string', async () => {
+      const html = await liquid.parseAndRender('{{ missing | array_to_sentence_string }}')
+      expect(html).toEqual('')
+    })
+
+    it('should treat a non-array as a single item', async () => {
+      const html = await liquid.parseAndRender('{{ str | array_to_sentence_string }}', { str: 'apple' })
+      expect(html).toEqual('apple')
     })
   })
 })
