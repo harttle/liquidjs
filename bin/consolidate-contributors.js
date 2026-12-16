@@ -76,23 +76,20 @@ function collectPrNumbersSince (sinceSha) {
 async function fetchMergedPRs (sinceSha) {
   if (prsFileArg) {
     return JSON.parse(fs.readFileSync(prsFileArg, 'utf8'))
-      .filter(p => p.merged_at)
-      .sort((a, b) => a.merged_at.localeCompare(b.merged_at))
   }
 
   const numbers = collectPrNumbersSince(sinceSha)
   const out = []
   for (const number of numbers) {
     const pr = await gh(`https://api.github.com/repos/${OWNER}/${REPO}/pulls/${number}`)
-    if (!pr.merged_at || !pr.user) continue
+    if (!pr.merged || !pr.user) continue
     out.push({
       number: pr.number,
       title: pr.title,
-      login: pr.user.login,
-      merged_at: pr.merged_at
+      login: pr.user.login
     })
   }
-  return out.sort((a, b) => a.merged_at.localeCompare(b.merged_at))
+  return out
 }
 
 async function main () {
