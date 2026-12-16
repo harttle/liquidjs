@@ -132,9 +132,17 @@
 - sports
 - technology<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span></span></code></pre>
 
+<p>An optional argument specifies a property of the array’s items. Items whose property is <code>nil</code> (or missing) are removed, and the items themselves are kept as they are.</p>
+<p>Input</p>
+<pre class="line-numbers language-liquid" data-language="liquid"><code class="language-liquid"><span class="token liquid language-liquid"><span class="token delimiter punctuation">&#123;%</span> <span class="token keyword">assign</span> categorized_pages <span class="token operator">=</span> site<span class="token punctuation">.</span>pages <span class="token operator">|</span> <span class="token function filter">compact</span><span class="token operator">:</span> <span class="token string">"category"</span> <span class="token delimiter punctuation">%&#125;</span></span>
+
+<span class="token liquid language-liquid"><span class="token delimiter punctuation">&#123;%</span> <span class="token keyword">for</span> <span class="token object">page</span> <span class="token keyword">in</span> categorized_pages <span class="token delimiter punctuation">%&#125;</span></span>
+- <span class="token liquid language-liquid"><span class="token delimiter punctuation">&#123;&#123;</span> <span class="token object">page</span><span class="token punctuation">.</span>title <span class="token delimiter punctuation">&#125;&#125;</span></span>
+<span class="token liquid language-liquid"><span class="token delimiter punctuation">&#123;%</span> <span class="token keyword">endfor</span> <span class="token delimiter punctuation">%&#125;</span></span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span></span></code></pre>
+
               </div>
               <footer class="article-footer">
-                <time class="article-footer-updated" datetime="2026-12-16T11:13:09.938Z" itemprop="dateModified">Last updated: 2026-12-16</time>
+                <time class="article-footer-updated" datetime="2026-12-16T11:16:10.060Z" itemprop="dateModified">Last updated: 2026-12-16</time>
                 <a href="cgi_escape.html" class="article-footer-prev" title="sidebar.filters.cgi_escape"><i class="icon-chevron-left"></i><span>Prev</span></a><a href="concat.html" class="article-footer-next" title="sidebar.filters.concat"><span>Next</span><i class="icon-chevron-right"></i></a>
               </footer>
             </div>
