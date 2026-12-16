@@ -9,7 +9,7 @@
   "imageSize": 100,
   "commit": false,
   "commitConvention": "angular",
-  "lastProcessedMergedAt": null,
+  "lastProcessedSha": null,
   "contributors": [
     {
       "login": "harttle",
