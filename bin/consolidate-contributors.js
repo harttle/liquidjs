@@ -52,9 +52,10 @@ async function gh (url) {
   return res.json()
 }
 
-// Collect merged PR numbers introduced on first-parent history after `since`.
+// Collect merged PR numbers on first-parent history after `since`, or all of it when unset.
 function collectPrNumbersSince (since) {
-  const log = git(['log', '--first-parent', `${since}..HEAD`, '--format=%H %s'])
+  const range = since ? `${since}..HEAD` : 'HEAD'
+  const log = git(['log', '--first-parent', range, '--format=%H %s'])
   if (!log) return []
   const numbers = new Set()
   for (const line of log.split('\n')) {
@@ -88,9 +89,10 @@ async function main () {
   const existing = new Set(rc.contributors.map(c => c.login.toLowerCase()))
   const headSha = git(['rev-parse', 'HEAD'])
   const since = rc.since
-  if (!since) throw new Error('.all-contributorsrc since is required')
 
-  console.log(`Scanning PRs merged after ${since} (HEAD ${headSha})`)
+  console.log(since
+    ? `Scanning PRs merged after ${since} (HEAD ${headSha})`
+    : `Scanning all history (HEAD ${headSha})`)
   const prs = await fetchMergedPRs(since)
   console.log(`Found ${prs.length} merged PR(s) in window`)
 
