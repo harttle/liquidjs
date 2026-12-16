@@ -7,7 +7,6 @@ const REPO = 'liquidjs'
 const ROOT = path.resolve(__dirname, '..')
 const RC_PATH = path.join(ROOT, '.all-contributorsrc')
 const PR_BODY_PATH = path.join(ROOT, '.github', 'contributors-pr-body.md')
-const DEFAULT_WINDOW_DAYS = 30
 
 const TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || ''
 const argv = process.argv.slice(2)
@@ -53,14 +52,6 @@ async function gh (url) {
   return res.json()
 }
 
-function resolveSinceSha (stored) {
-  if (stored) return git(['rev-parse', '--verify', stored])
-  const before = new Date(Date.now() - DEFAULT_WINDOW_DAYS * 86400000).toISOString()
-  const sha = git(['rev-list', '-n', '1', `--before=${before}`, 'HEAD'])
-  if (!sha) throw new Error(`No commit found before ${before}`)
-  return sha
-}
-
 // Collect merged PR numbers introduced on first-parent history after `sinceSha`.
 function collectPrNumbersSince (sinceSha) {
   const log = git(['log', '--first-parent', `${sinceSha}..HEAD`, '--format=%H %s'])
@@ -96,7 +87,8 @@ async function main () {
   const rc = JSON.parse(fs.readFileSync(RC_PATH, 'utf8'))
   const existing = new Set(rc.contributors.map(c => c.login.toLowerCase()))
   const headSha = git(['rev-parse', 'HEAD'])
-  const sinceSha = resolveSinceSha(rc.lastProcessedSha)
+  const sinceSha = rc.lastProcessedSha
+  if (!sinceSha) throw new Error('.all-contributorsrc lastProcessedSha is required')
 
   console.log(`Scanning PRs merged after ${sinceSha} (HEAD ${headSha})`)
   const prs = await fetchMergedPRs(sinceSha)
