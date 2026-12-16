@@ -133,11 +133,7 @@ async function main () {
     }
     regenerateReadme()
     fs.writeFileSync(PR_BODY_PATH, renderPrBody(additions))
-  }
-
-  rc.since = headSha
-
-  if (additions.length || headSha !== since) {
+    rc.since = headSha
     fs.writeFileSync(RC_PATH, JSON.stringify(rc, null, 2) + '\n')
   }
 
