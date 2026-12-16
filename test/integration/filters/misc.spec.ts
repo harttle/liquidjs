@@ -24,6 +24,11 @@ describe('filters/object', function () {
       const fallback = ['allow_false', true]
       expect(await liquid.parseAndRender('{{ false | default: fallback, allow_false: false | json }}', { fallback })).toBe('["allow_false",true]')
     })
+    it('should keep false without reading the fallback array elements', async () => {
+      const fallback = ['red', 'blue']
+      Object.defineProperty(fallback, 0, { get () { throw new Error('unexpected fallback access') } })
+      expect(await liquid.parseAndRender('{{ false | default: fallback, allow_false: true }}', { fallback })).toBe('false')
+    })
     it('should use the fallback for an empty array even when allow_false comes first', () => {
       expect(liquid.parseAndRenderSync('{{ arr | default: allow_false: true, fallback }}', { arr: [], fallback: 'bar' })).toBe('bar')
     })

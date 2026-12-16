@@ -21,7 +21,7 @@ function isKeywordPair (arg: unknown): arg is [string, unknown] {
 function defaultFilter<T1 extends boolean, T2> (this: FilterImpl, value: T1, first: T2, ...args: any[]): T1 | T2 {
   value = toValue(value)
   const key = 'allow_false'
-  const keywordFirst = args.length === 1 && isKeywordPair(first) && first[0] === key && !isKeywordPair(args[0])
+  const keywordFirst = args.length === 1 && !isKeywordPair(args[0]) && isKeywordPair(first) && first[0] === key
   const defaultValue = keywordFirst ? args[0] : first
   if (value === false && (keywordFirst ? first[1] : new Map(args).get(key))) return value
   if (isArray(value) || isString(value)) return value.length ? value : defaultValue
