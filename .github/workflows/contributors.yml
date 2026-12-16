@@ -34,11 +34,9 @@ jobs:
         uses: peter-evans/create-pull-request@v6
         with:
           commit-message: 'docs: add new contributors [skip ci]'
-          branch: chore/consolidate-contributors
-          delete-branch: true
+          branch: docs/consolidate-contributors
           title: 'docs: add new contributors'
           body-path: .github/contributors-pr-body.md
           add-paths: |
             .all-contributorsrc
             README.md
-            .github/contributors-state.json

@@ -6,7 +6,6 @@ const OWNER = 'harttle'
 const REPO = 'liquidjs'
 const ROOT = path.resolve(__dirname, '..')
 const RC_PATH = path.join(ROOT, '.all-contributorsrc')
-const STATE_PATH = path.join(ROOT, '.github', 'contributors-state.json')
 const PR_BODY_PATH = path.join(ROOT, '.github', 'contributors-pr-body.md')
 const DEFAULT_WINDOW_DAYS = 30
 
@@ -80,11 +79,8 @@ async function main () {
   const rc = JSON.parse(fs.readFileSync(RC_PATH, 'utf8'))
   const existing = new Set(rc.contributors.map(c => c.login.toLowerCase()))
 
-  const state = fs.existsSync(STATE_PATH)
-    ? JSON.parse(fs.readFileSync(STATE_PATH, 'utf8'))
-    : {}
   const since = sinceArg ||
-    state.lastProcessedMergedAt ||
+    rc.lastProcessedMergedAt ||
     new Date(Date.now() - DEFAULT_WINDOW_DAYS * 86400000).toISOString()
 
   console.log(`Scanning PRs merged after ${since}`)
@@ -93,7 +89,7 @@ async function main () {
 
   // Group qualifying PRs by author login (preserve first-seen casing).
   const byAuthor = new Map()
-  let newestMergedAt = state.lastProcessedMergedAt || null
+  let newestMergedAt = rc.lastProcessedMergedAt || null
   for (const pr of prs) {
     if (!newestMergedAt || pr.merged_at > newestMergedAt) newestMergedAt = pr.merged_at
     const login = pr.login
@@ -128,13 +124,16 @@ async function main () {
       })
       existing.add(a.login.toLowerCase())
     }
-    fs.writeFileSync(RC_PATH, JSON.stringify(rc, null, 2) + '\n')
     regenerateReadme()
     fs.writeFileSync(PR_BODY_PATH, renderPrBody(additions))
   }
 
   if (newestMergedAt) {
-    fs.writeFileSync(STATE_PATH, JSON.stringify({ lastProcessedMergedAt: newestMergedAt }, null, 2) + '\n')
+    rc.lastProcessedMergedAt = newestMergedAt
+  }
+
+  if (additions.length || newestMergedAt) {
+    fs.writeFileSync(RC_PATH, JSON.stringify(rc, null, 2) + '\n')
   }
 
   // Expose a flag the workflow can branch on.
