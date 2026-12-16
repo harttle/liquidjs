@@ -12,7 +12,6 @@ const DEFAULT_WINDOW_DAYS = 30
 const TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || ''
 const argv = process.argv.slice(2)
 const DRY_RUN = argv.includes('--dry-run')
-const sinceShaArg = readArg('--since')
 const prsFileArg = readArg('--prs-file')
 
 function readArg (name) {
@@ -55,7 +54,6 @@ async function gh (url) {
 }
 
 function resolveSinceSha (stored) {
-  if (sinceShaArg) return git(['rev-parse', '--verify', sinceShaArg])
   if (stored) return git(['rev-parse', '--verify', stored])
   const before = new Date(Date.now() - DEFAULT_WINDOW_DAYS * 86400000).toISOString()
   const sha = git(['rev-list', '-n', '1', `--before=${before}`, 'HEAD'])
