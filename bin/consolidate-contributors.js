@@ -131,10 +131,10 @@ async function main () {
       })
       existing.add(a.login.toLowerCase())
     }
-    regenerateReadme()
-    fs.writeFileSync(PR_BODY_PATH, renderPrBody(additions))
     rc.since = headSha
     fs.writeFileSync(RC_PATH, JSON.stringify(rc, null, 2) + '\n')
+    regenerateReadme()
+    fs.writeFileSync(PR_BODY_PATH, renderPrBody(additions))
   }
 
   // Expose a flag the workflow can branch on.
