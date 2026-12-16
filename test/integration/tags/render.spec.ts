@@ -183,6 +183,22 @@ describe('tags/render', function () {
     const html = await liquid.renderFile('index.html', { colors: ['red', 'green'] })
     expect(html).toBe('1: \n2: \n')
   })
+  it('should bind each item to the file name for for without as', async function () {
+    mock({
+      '/index.html': '{% render "item" for colors %}',
+      '/item.html': '{{forloop.index}}: {{item}}\n'
+    })
+    const html = await liquid.renderFile('index.html', { colors: ['red', 'green'] })
+    expect(html).toBe('1: red\n2: green\n')
+  })
+  it('should name the forloop after the file name for for without as', function () {
+    mock({
+      '/index.html': '{% render "item" for colors %}',
+      '/item.html': '{{item}} {{forloop.name}}\n'
+    })
+    const html = liquid.renderFileSync('index.html', { colors: ['red'] })
+    expect(html).toBe('red item-colors\n')
+  })
   it('should support for...as with other parameters', async function () {
     mock({
       '/index.html': '{% render "item" for colors as color with ".\n" as tail sep: ". "%}',
