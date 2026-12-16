@@ -20,6 +20,13 @@ describe('filters/object', function () {
     it('should use the fallback when allow_false: false precedes it', async () => {
       expect(await liquid.parseAndRender('{{ false | default: allow_false: false, "bar" }}')).toBe('bar')
     })
+    it('should keep an array fallback that looks like allow_false', async () => {
+      const fallback = ['allow_false', true]
+      expect(await liquid.parseAndRender('{{ false | default: fallback, allow_false: false | json }}', { fallback })).toBe('["allow_false",true]')
+    })
+    it('should use the fallback for an empty array even when allow_false comes first', () => {
+      expect(liquid.parseAndRenderSync('{{ arr | default: allow_false: true, fallback }}', { arr: [], fallback: 'bar' })).toBe('bar')
+    })
     it('should throw for additional args', () => {
       const src = `{{ age | default: 'now'  date: '%d'}}` // missing `|` before `date`
       return expect(liquid.parseAndRender(src)).rejects.toThrow(/unexpected character "date: '%d'"/)

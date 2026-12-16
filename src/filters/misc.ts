@@ -14,18 +14,17 @@ function chargeJsonReplacerValue (memoryLimit: { use(count: number): void }, val
   }
 }
 
-function defaultFilter<T1 extends boolean, T2> (this: FilterImpl, value: T1, defaultValue: T2, ...args: any[]): T1 | T2 {
-  if (args.length === 1) {
-    const first = this.token.args[0]
-    if (Array.isArray(first) && first[0] === 'allow_false' && !Array.isArray(this.token.args[1])) {
-      const option = defaultValue
-      defaultValue = args[0]
-      args[0] = option
-    }
-  }
+function isKeywordPair (arg: unknown): arg is [string, unknown] {
+  return Array.isArray(arg) && arg.length === 2 && isString(arg[0])
+}
+
+function defaultFilter<T1 extends boolean, T2> (this: FilterImpl, value: T1, first: T2, ...args: any[]): T1 | T2 {
   value = toValue(value)
+  const key = 'allow_false'
+  const keywordFirst = args.length === 1 && isKeywordPair(first) && first[0] === key && !isKeywordPair(args[0])
+  const defaultValue = keywordFirst ? args[0] : first
+  if (value === false && (keywordFirst ? first[1] : new Map(args).get(key))) return value
   if (isArray(value) || isString(value)) return value.length ? value : defaultValue
-  if (value === false && (new Map(args)).get('allow_false')) return false as T1
   return isFalsy(value, this.context) ? defaultValue : value
 }
 
