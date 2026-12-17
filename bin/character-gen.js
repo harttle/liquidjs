@@ -48,7 +48,8 @@ export function getType (code: number): number {
   return code >= 128 ? TYPES[code] : ASCII_TYPES[code]
 }
 
-export function isWord (code: number): boolean {
+export function isWord (char: string): boolean {
+  const code = char.charCodeAt(0)
   return code >= 128 ? !TYPES[code] : !!(ASCII_TYPES[code] & WORD)
 }
 `.trim())
