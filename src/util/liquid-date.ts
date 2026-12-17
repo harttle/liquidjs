@@ -18,6 +18,37 @@ const dayNames = [
 ]
 const dayNamesShort = dayNames.map(name => name.slice(0, 3))
 
+/**
+ * Methods for a Date that holds a timestamp already shifted to the target timezone:
+ * its wall-clock getters read the UTC fields, so the host's own offset and its DST
+ * transitions never get in the way. A prototype rather than `class extends Date`,
+ * which doesn't survive the ES5 build.
+ */
+const wallClockMethods = {
+  getMilliseconds (this: Date) { return this.getUTCMilliseconds() },
+  getSeconds (this: Date) { return this.getUTCSeconds() },
+  getMinutes (this: Date) { return this.getUTCMinutes() },
+  getHours (this: Date) { return this.getUTCHours() },
+  getDay (this: Date) { return this.getUTCDay() },
+  getDate (this: Date) { return this.getUTCDate() },
+  getMonth (this: Date) { return this.getUTCMonth() },
+  getFullYear (this: Date) { return this.getUTCFullYear() },
+  toLocaleString (this: Date, locale?: string, init?: Intl.DateTimeFormatOptions) {
+    return Date.prototype.toLocaleString.call(this, locale, { ...init, timeZone: 'UTC' })
+  },
+  toLocaleDateString (this: Date, locale?: string, init?: Intl.DateTimeFormatOptions) {
+    return Date.prototype.toLocaleDateString.call(this, locale, { ...init, timeZone: 'UTC' })
+  },
+  toLocaleTimeString (this: Date, locale?: string, init?: Intl.DateTimeFormatOptions) {
+    return Date.prototype.toLocaleTimeString.call(this, locale, { ...init, timeZone: 'UTC' })
+  }
+}
+const wallClockPrototype = Object.assign(Object.create(Date.prototype), wallClockMethods)
+
+function createWallClockDate (time: number): Date {
+  return Object.setPrototypeOf(new Date(time), wallClockPrototype)
+}
+
 const MAX_TIMEZONE_FORMATS = 100
 const timezoneFormats = new Map<string, Intl.DateTimeFormat>()
 const MAX_NAME_FORMATS = 100
@@ -71,10 +102,8 @@ export class LiquidDate {
     this.timezoneOffset = isString(timezone) ? LiquidDate.getTimezoneOffset(timezone, this.date) : timezone
     this.timezoneName = isString(timezone) ? timezone : ''
 
-    // A fixed timezone is shifted to wall-clock time in UTC and read with the UTC getters,
-    // so the host's own offset (and its DST transitions) never leaks into the result.
     this.displayDate = this.timezoneFixed
-      ? new Date(this.date.getTime() - this.timezoneOffset * OneMinute)
+      ? createWallClockDate(this.date.getTime() - this.timezoneOffset * OneMinute)
       : this.date
   }
 
@@ -91,40 +120,40 @@ export class LiquidDate {
     return this.date.getTime()
   }
   getMilliseconds () {
-    return this.timezoneFixed ? this.displayDate.getUTCMilliseconds() : this.displayDate.getMilliseconds()
+    return this.displayDate.getMilliseconds()
   }
   getSeconds () {
-    return this.timezoneFixed ? this.displayDate.getUTCSeconds() : this.displayDate.getSeconds()
+    return this.displayDate.getSeconds()
   }
   getMinutes () {
-    return this.timezoneFixed ? this.displayDate.getUTCMinutes() : this.displayDate.getMinutes()
+    return this.displayDate.getMinutes()
   }
   getHours () {
-    return this.timezoneFixed ? this.displayDate.getUTCHours() : this.displayDate.getHours()
+    return this.displayDate.getHours()
   }
   getDay () {
-    return this.timezoneFixed ? this.displayDate.getUTCDay() : this.displayDate.getDay()
+    return this.displayDate.getDay()
   }
   getDate () {
-    return this.timezoneFixed ? this.displayDate.getUTCDate() : this.displayDate.getDate()
+    return this.displayDate.getDate()
   }
   getMonth () {
-    return this.timezoneFixed ? this.displayDate.getUTCMonth() : this.displayDate.getMonth()
+    return this.displayDate.getMonth()
   }
   getFullYear () {
-    return this.timezoneFixed ? this.displayDate.getUTCFullYear() : this.displayDate.getFullYear()
+    return this.displayDate.getFullYear()
   }
   toLocaleString (locale?: string, init?: any) {
     if (init?.timeZone) {
       return this.date.toLocaleString(locale, init)
     }
-    return this.displayDate.toLocaleString(locale, this.timezoneFixed ? { ...init, timeZone: 'UTC' } : init)
+    return this.displayDate.toLocaleString(locale, init)
   }
   toLocaleTimeString (locale?: string) {
-    return this.displayDate.toLocaleTimeString(locale, this.timezoneFixed ? { timeZone: 'UTC' } : undefined)
+    return this.displayDate.toLocaleTimeString(locale)
   }
   toLocaleDateString (locale?: string) {
-    return this.displayDate.toLocaleDateString(locale, this.timezoneFixed ? { timeZone: 'UTC' } : undefined)
+    return this.displayDate.toLocaleDateString(locale)
   }
   getTimezoneOffset () {
     return this.timezoneOffset!
@@ -141,20 +170,21 @@ export class LiquidDate {
     return this.format({ month: 'short' }) ?? monthNamesShort[this.getMonth()]
   }
   getLongWeekdayName () {
-    return this.format({ weekday: 'long' }) ?? dayNames[this.getDay()]
+    return this.format({ weekday: 'long' }) ?? dayNames[this.displayDate.getDay()]
   }
   getShortWeekdayName () {
-    return this.format({ weekday: 'short' }) ?? dayNamesShort[this.getDay()]
+    return this.format({ weekday: 'short' }) ?? dayNamesShort[this.displayDate.getDay()]
   }
   valid () {
     return !isNaN(this.getTime())
   }
   private format (options: Intl.DateTimeFormatOptions) {
     if (!this.DateTimeFormat) return
-    const key = `${this.locale}|${this.timezoneFixed}|${JSON.stringify(options)}`
+    if (this.timezoneFixed) options = { ...options, timeZone: 'UTC' }
+    const key = `${this.locale}|${JSON.stringify(options)}`
     let format = nameFormats.get(key)
     if (!format) {
-      format = this.DateTimeFormat(this.locale, this.timezoneFixed ? { ...options, timeZone: 'UTC' } : options)
+      format = this.DateTimeFormat(this.locale, options)
       if (nameFormats.size >= MAX_NAME_FORMATS) nameFormats.clear()
       nameFormats.set(key, format)
     }
