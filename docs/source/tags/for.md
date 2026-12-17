@@ -281,7 +281,7 @@ Output
 6 5 4 3 2 1
 ```
 
-When used with additional parameters, order is important. Leading with `reversed` reverses the order of the loop before executing the other parameters.
+Parameter order is ignored by default: `limit` and `offset` are applied before `reversed`. When the [orderedFilterParameters](../tutorials/options.html#Parameter-Order) option is set to `true`, order is important. Leading with `reversed` reverses the order of the loop before executing the other parameters.
 
 Input
 ```liquid

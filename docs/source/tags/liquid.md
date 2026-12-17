@@ -24,5 +24,5 @@ Input
 
 Output
 ```text
-Hello, Bob, Hello Sally
+Hello, Bob, Hello, Sally
 ```

@@ -71,10 +71,17 @@ export function * sum (this: FilterImpl, arr: Scope[], property?: string): Itera
   return sum
 }
 
-export function compact<T> (this: FilterImpl, arr: T[]) {
+export function * compact<T> (this: FilterImpl, arr: T[], property?: string): IterableIterator<unknown> {
   const array = toArray(arr)
   this.context.memoryLimit.use(array.length)
-  return Array.prototype.filter.call(array, x => !isNil(toValue(x)))
+  property = toValue(property)
+  if (isNil(property)) return Array.prototype.filter.call(array, x => !isNil(toValue(x)))
+  const results = []
+  for (const item of array) {
+    const value = yield this.context._getFromScope(item, stringify(property), false)
+    if (!isNil(toValue(value))) results.push(item)
+  }
+  return results
 }
 
 export function concat<T1, T2> (this: FilterImpl, v: T1[], arg: T2[] = []): (T1 | T2)[] {
@@ -155,7 +162,7 @@ function * filter_exp<T extends object> (this: FilterImpl, include: boolean, arr
     this.context.push({ [itemName]: item })
     const value = yield keyTemplate.value(this.context)
     this.context.pop()
-    if (value === include) filtered.push(item)
+    if (isTruthy(value, this.context) === include) filtered.push(item)
   }
   return filtered
 }
@@ -220,7 +227,7 @@ function * search_exp<T extends object> (this: FilterImpl, arr: T[], itemName: s
     this.context.push({ [itemName]: array[index] })
     const value = yield predicate.value(this.context)
     this.context.pop()
-    if (value) return [index, array[index]]
+    if (isTruthy(value, this.context)) return [index, array[index]]
   }
 }
 
@@ -254,10 +261,20 @@ export function * find_exp<T extends object> (this: FilterImpl, arr: T[], itemNa
   return result ? result[1] : undefined
 }
 
-export function uniq<T> (this: FilterImpl, arr: T[]): T[] {
+export function * uniq<T> (this: FilterImpl, arr: T[], property?: string): IterableIterator<unknown> {
   arr = toArray(arr)
   this.context.memoryLimit.use(arr.length)
-  return [...new Set(arr)]
+  property = toValue(property)
+  if (isNil(property)) return [...new Set(arr)]
+  const seen = new Set()
+  const results = []
+  for (const item of arr) {
+    const value = toValue(yield this.context._getFromScope(item, stringify(property), false)) ?? null
+    if (seen.has(value)) continue
+    seen.add(value)
+    results.push(item)
+  }
+  return results
 }
 
 export function sample<T> (this: FilterImpl, v: T[] | string, count = 1): T | string | (T | string)[] {
