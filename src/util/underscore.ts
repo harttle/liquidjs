@@ -1,4 +1,5 @@
 import { Drop } from '../drop/drop'
+import { scanInteger } from '../parser/number'
 
 export const toString = Object.prototype.toString
 const toLowerCase = String.prototype.toLowerCase
@@ -82,10 +83,10 @@ export function toValue (value: any): any {
 
 export function toNumber (value: any): number {
   value = toValue(value)
-  // Like Ruby Liquid: a string that is not a plain number uses its integer prefix
-  if (typeof value === 'string' && !/^\s*[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?\s*$/i.test(value)) {
-    const prefix = /^\s*[+-]?\d+/.exec(value)
-    return prefix ? Number(prefix[0]) : 0
+  // like Ruby Liquid, strings other than decimal numbers (`3.5px`, `0x10`) use the integer prefix
+  if (typeof value === 'string' && (isNaN(+value) || /[^\s\d.e+-]/i.test(value))) {
+    value = value.trim()
+    value = value.slice(0, scanInteger(value))
   }
   return +value || 0
 }
