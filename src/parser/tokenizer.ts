@@ -1,6 +1,6 @@
 import { FilteredValueToken, TagToken, HTMLToken, HashToken, QuotedToken, LiquidTagToken, OutputToken, ValueToken, Token, RangeToken, FilterToken, TopLevelToken, PropertyAccessToken, OperatorToken, LiteralToken, IdentifierToken, NumberToken } from '../tokens'
 import { OperatorHandler } from '../render/operator'
-import { LiteralValue, Trie, createTrie, ellipsis, literalValues, TokenizationError, TYPES, QUOTE, BLANK, NUMBER, SIGN, isWord, isString } from '../util'
+import { LiteralValue, Trie, createTrie, ellipsis, literalValues, TokenizationError, QUOTE, BLANK, NUMBER, SIGN, getType, isWord, isString } from '../util'
 import { Operators, Expression } from '../render'
 import { NormalizedFullOptions, defaultOptions } from '../liquid-options'
 import { FilterArg } from './filter-arg'
@@ -469,7 +469,7 @@ export class Tokenizer {
   }
 
   peekType (n = 0) {
-    return this.p + n >= this.N ? 0 : TYPES[this.input.charCodeAt(this.p + n)]
+    return this.p + n >= this.N ? 0 : getType(this.input.charCodeAt(this.p + n))
   }
 
   peek (n = 0): string {

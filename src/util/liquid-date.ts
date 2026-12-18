@@ -20,6 +20,8 @@ const dayNamesShort = dayNames.map(name => name.slice(0, 3))
 
 const MAX_TIMEZONE_FORMATS = 100
 const timezoneFormats = new Map<string, Intl.DateTimeFormat>()
+const MAX_NAME_FORMATS = 100
+const nameFormats = new Map<string, Intl.DateTimeFormat>()
 
 // Same output as date.toLocaleString('en-US', { timeZone }), which builds a new Intl.DateTimeFormat on every call
 function formatInTimezone (date: Date, timeZone: string): string {
@@ -53,7 +55,6 @@ export class LiquidDate {
   private timezoneOffset: number
   private timezoneName: string
   private date: Date
-  private displayDate: Date
   private DateTimeFormat = getDateTimeFormat()
   public timezoneFixed: boolean
   constructor (
@@ -68,10 +69,12 @@ export class LiquidDate {
     }
     this.timezoneOffset = isString(timezone) ? LiquidDate.getTimezoneOffset(timezone, this.date) : timezone
     this.timezoneName = isString(timezone) ? timezone : ''
+  }
 
+  private get displayDate (): Date {
     const diff = (this.date.getTimezoneOffset() - this.timezoneOffset) * OneMinute
     const time = this.date.getTime() + diff
-    this.displayDate = new Date(time)
+    return new Date(this.date.getTime() + (new Date(time).getTimezoneOffset() - this.timezoneOffset) * OneMinute)
   }
 
   getTime () {
@@ -146,7 +149,15 @@ export class LiquidDate {
     return !isNaN(this.getTime())
   }
   private format (options: Intl.DateTimeFormatOptions) {
-    return this.DateTimeFormat && this.DateTimeFormat(this.locale, options).format(this.displayDate)
+    if (!this.DateTimeFormat) return
+    const key = `${this.locale}|${JSON.stringify(options)}`
+    let format = nameFormats.get(key)
+    if (!format) {
+      format = this.DateTimeFormat(this.locale, options)
+      if (nameFormats.size >= MAX_NAME_FORMATS) nameFormats.clear()
+      nameFormats.set(key, format)
+    }
+    return format.format(this.displayDate)
   }
 
   /**

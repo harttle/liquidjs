@@ -128,7 +128,7 @@ Input
 
 Output
 ```text
-Cat Food
+- Cat Food
 ```
 
 [truthy]: ../tutorials/truthy-and-falsy.html

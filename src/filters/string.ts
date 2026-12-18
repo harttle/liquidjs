@@ -154,14 +154,15 @@ export function squish (this: FilterImpl, v: string) {
 export function capitalize (this: FilterImpl, str: string) {
   str = stringify(str)
   this.context.memoryLimit.use(str.length)
-  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase()
+  const firstCharacterEnd = advanceCodePoints(str, 0, 1)
+  return str.slice(0, firstCharacterEnd).toUpperCase() + str.slice(firstCharacterEnd).toLowerCase()
 }
 
 export function replace (this: FilterImpl, v: string, pattern: string, replacement: string) {
   const str = stringify(v)
   pattern = stringify(pattern)
   replacement = stringify(replacement)
-  const parts = str.split(pattern)
+  const parts = pattern === '' ? ['', ...str, ''] : str.split(pattern)
   const outputSize = str.length + (parts.length - 1) * (replacement.length - pattern.length)
   this.context.memoryLimit.use(outputSize)
   return parts.join(replacement)
@@ -197,11 +198,14 @@ export function truncatewords (this: FilterImpl, v: string, words = 15, o = '...
   const str = stringify(v)
   o = stringify(o)
   this.context.memoryLimit.use(str.length + o.length)
-  const arr = str.trimStart().split(/\s+/)
   if (words <= 0) words = 1
-  let ret = arr.slice(0, words).join(' ')
-  if (arr.length >= words) ret += o
-  return ret
+  const limit = Math.floor(words)
+  const rWord = /\S+/g
+  const kept: string[] = []
+  let match: RegExpExecArray | null
+  while (kept.length < limit && (match = rWord.exec(str))) kept.push(match[0])
+  if (kept.length < limit || rWord.lastIndex >= str.length) return str
+  return kept.join(' ') + o
 }
 
 export function normalize_whitespace (this: FilterImpl, v: string) {
