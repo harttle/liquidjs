@@ -56,6 +56,19 @@ describe('Tokenizer', function () {
     expect(value).toBeInstanceOf(PropertyAccessToken)
     expect((value as QuotedToken).getText()).toBe('["a prop"]')
   })
+  it('should read a literal word followed by a property as a variable', () => {
+    for (const text of ['blank.a', 'empty["b"]', 'nil.x.y', 'null.x', 'true.x', 'false[0]']) {
+      const value = new Tokenizer(text).readValueOrThrow() as PropertyAccessToken
+      expect(value).toBeInstanceOf(PropertyAccessToken)
+      expect(value.variable).toBeUndefined()
+      expect(value.getText()).toBe(text)
+    }
+  })
+  it('should still read a literal before a range or a trailing dot', () => {
+    for (const text of ['nil..3', 'blank.', 'true']) {
+      expect(new Tokenizer(text).readValueOrThrow().getText()).toBe(text.replace(/\.+\d*$/, ''))
+    }
+  })
   it('should throw for incomplete quoted property access', () => {
     const tokenizer = new Tokenizer('["a prop"')
     expect(() => tokenizer.readValueOrThrow()).toThrow()
