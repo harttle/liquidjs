@@ -9,6 +9,7 @@ export default class extends Tag {
   private file: ParsedFileName
   private currentFile?: string
   private withVar?: ValueToken
+  private withAlias?: string
   private hash: Hash
   constructor (token: TagToken, remainTokens: TopLevelToken[], liquid: Liquid, parser: Parser) {
     super(token, remainTokens, liquid)
@@ -22,13 +23,24 @@ export default class extends Tag {
       tokenizer.skipBlank()
       if (tokenizer.peek() !== ':') {
         this.withVar = tokenizer.readValue()
+        if (this.withVar) this.withAlias = this.readAlias(tokenizer)
       } else tokenizer.p = begin
     } else tokenizer.p = begin
 
     this.hash = new Hash(tokenizer, liquid.options.jekyllInclude || liquid.options.keyValueSeparator)
   }
+  private readAlias (tokenizer: TagToken['tokenizer']): string | undefined {
+    const begin = tokenizer.p
+    if (tokenizer.readIdentifier().content === 'as') {
+      tokenizer.skipBlank()
+      // can be normal key/value pair, like "as: true"
+      const alias = tokenizer.peek() === ':' ? '' : tokenizer.readIdentifier().content
+      if (alias) return alias
+    }
+    tokenizer.p = begin
+  }
   * render (ctx: Context, emitter: Emitter): Generator<unknown, void, unknown> {
-    const { liquid, hash, withVar } = this
+    const { liquid, hash, withVar, withAlias } = this
     const { renderer } = liquid
     const filepath = (yield renderFilePath(this.file, ctx, liquid)) as string
     assert(filepath, () => `illegal file path "${filepath}"`)
@@ -37,7 +49,7 @@ export default class extends Tag {
     ctx.setRegister('blocks', {})
     ctx.setRegister('blockMode', BlockMode.OUTPUT)
     const scope = createScope((yield hash.render(ctx)) as Scope)
-    if (withVar) scope[filepath] = yield evalToken(withVar, ctx)
+    if (withVar) scope[withAlias || filepath] = yield evalToken(withVar, ctx)
     const templates = (yield liquid._parsePartialFile(filepath, ctx.sync, this.currentFile)) as Template[]
     ctx.push(ctx.opts.jekyllInclude ? createScope({ include: scope }) : scope)
     yield renderer.renderTemplates(templates, ctx, emitter)
@@ -61,7 +73,7 @@ export default class extends Tag {
       } else {
         names = Object.keys(this.hash.hash)
         if (this.withVar) {
-          names.push([this.file, this.withVar])
+          names.push([this.withAlias || this.file, this.withVar])
         }
       }
 
