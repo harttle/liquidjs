@@ -109,6 +109,14 @@ describe('Expression', function () {
       const ctx = new Context({ x: 'XXX' })
       expect(await toPromise(create('(1..5) contains 6').evaluate(ctx, false))).toBe(false)
     })
+    it('should return true for "obj contains "foo"" when obj has the key', async () => {
+      const ctx = new Context({ obj: { foo: 'bar' } })
+      expect(await toPromise(create('obj contains "foo"').evaluate(ctx, false))).toBe(true)
+    })
+    it('should return false for "obj contains "bar"" when bar is a value', async () => {
+      const ctx = new Context({ obj: { foo: 'bar' } })
+      expect(await toPromise(create('obj contains "bar"').evaluate(ctx, false))).toBe(false)
+    })
     it('should return true for ""<=" == "<=""', async () => {
       expect(await toPromise(create('"<=" == "<="').evaluate(ctx, false))).toBe(true)
     })
