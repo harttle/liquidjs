@@ -18,37 +18,6 @@ const dayNames = [
 ]
 const dayNamesShort = dayNames.map(name => name.slice(0, 3))
 
-/**
- * Methods for a Date that holds a timestamp already shifted to the target timezone:
- * its wall-clock getters read the UTC fields, so the host's own offset and its DST
- * transitions never get in the way. A prototype rather than `class extends Date`,
- * which doesn't survive the ES5 build.
- */
-const wallClockMethods = {
-  getMilliseconds (this: Date) { return this.getUTCMilliseconds() },
-  getSeconds (this: Date) { return this.getUTCSeconds() },
-  getMinutes (this: Date) { return this.getUTCMinutes() },
-  getHours (this: Date) { return this.getUTCHours() },
-  getDay (this: Date) { return this.getUTCDay() },
-  getDate (this: Date) { return this.getUTCDate() },
-  getMonth (this: Date) { return this.getUTCMonth() },
-  getFullYear (this: Date) { return this.getUTCFullYear() },
-  toLocaleString (this: Date, locale?: string, init?: Intl.DateTimeFormatOptions) {
-    return Date.prototype.toLocaleString.call(this, locale, { ...init, timeZone: 'UTC' })
-  },
-  toLocaleDateString (this: Date, locale?: string, init?: Intl.DateTimeFormatOptions) {
-    return Date.prototype.toLocaleDateString.call(this, locale, { ...init, timeZone: 'UTC' })
-  },
-  toLocaleTimeString (this: Date, locale?: string, init?: Intl.DateTimeFormatOptions) {
-    return Date.prototype.toLocaleTimeString.call(this, locale, { ...init, timeZone: 'UTC' })
-  }
-}
-const wallClockPrototype = Object.assign(Object.create(Date.prototype), wallClockMethods)
-
-function createWallClockDate (time: number): Date {
-  return Object.setPrototypeOf(new Date(time), wallClockPrototype)
-}
-
 const MAX_TIMEZONE_FORMATS = 100
 const timezoneFormats = new Map<string, Intl.DateTimeFormat>()
 const MAX_NAME_FORMATS = 100
@@ -86,7 +55,6 @@ export class LiquidDate {
   private timezoneOffset: number
   private timezoneName: string
   private date: Date
-  private displayDate: Date
   private DateTimeFormat = getDateTimeFormat()
   public timezoneFixed: boolean
   constructor (
@@ -101,10 +69,12 @@ export class LiquidDate {
     }
     this.timezoneOffset = isString(timezone) ? LiquidDate.getTimezoneOffset(timezone, this.date) : timezone
     this.timezoneName = isString(timezone) ? timezone : ''
+  }
 
-    this.displayDate = this.timezoneFixed
-      ? createWallClockDate(this.date.getTime() - this.timezoneOffset * OneMinute)
-      : this.date
+  private get displayDate (): Date {
+    const diff = (this.date.getTimezoneOffset() - this.timezoneOffset) * OneMinute
+    const time = this.date.getTime() + diff
+    return new Date(this.date.getTime() + (new Date(time).getTimezoneOffset() - this.timezoneOffset) * OneMinute)
   }
 
   getTime () {
@@ -180,7 +150,6 @@ export class LiquidDate {
   }
   private format (options: Intl.DateTimeFormatOptions) {
     if (!this.DateTimeFormat) return
-    if (this.timezoneFixed) options = { ...options, timeZone: 'UTC' }
     const key = `${this.locale}|${JSON.stringify(options)}`
     let format = nameFormats.get(key)
     if (!format) {
