@@ -253,6 +253,11 @@ describe('Issues', function () {
     const html = await engine.parseAndRender(`{% assign a = "x,y,z" | split: ',' -%}{{ a[-1] }} {{ a[-3] }} {{ a[-8] }}`)
     expect(html).toBe('z x ')
   })
+  it('Access array items from the right with dotted negative indexes #1028', async () => {
+    const engine = new Liquid()
+    const html = await engine.parseAndRender(`{% assign a = "x,y,z" | split: ',' -%}{{ a.-1 }} {{ a.-3 }} {{ a.-8 }}`)
+    expect(html).toBe('z x ')
+  })
   it('contains operator does not support Drop #492', async () => {
     class TemplateDrop extends Drop {
       valueOf () { return 'product' }
