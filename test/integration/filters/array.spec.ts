@@ -245,6 +245,7 @@ describe('filters/array', function () {
       '{{ "Ground control to Major Tom." | size }}',
       '28'
     ))
+    it('should count Unicode code points in strings', () => test('{{ s | size }}|{{ s.size }}', { s: 'a😀b' }, '3|3'))
     it('should return array size', () => test(
       '{% assign my_array = "apples, oranges, peaches, plums" | split: ", " %}{{ my_array | size }}',
       '4'

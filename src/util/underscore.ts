@@ -119,7 +119,8 @@ export function isArrayLike (value: any): value is any[] {
 
 export function readSize (obj: any) {
   if (hasOwnProperty.call(obj, 'size') || obj['size'] !== undefined) return obj['size']
-  if (isArray(obj) || isString(obj)) return obj.length
+  if (isString(obj)) return codePointLength(obj)
+  if (isArray(obj)) return obj.length
   if (typeof obj === 'object') return Object.keys(obj).length
 }
 
