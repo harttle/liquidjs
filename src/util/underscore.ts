@@ -85,7 +85,7 @@ export function toNumber (value: any): number {
   value = toValue(value)
   if (typeof value === 'string') {
     value = value.trim()
-    // like Ruby Liquid, strings other than plain numbers (`3.5px`, `1e3`) use the integer prefix
+    // strings the parser doesn't read as one number (`3.5px`, `1e3`) use their integer prefix
     if (scanNumber(value) !== value.length) value = value.slice(0, scanInteger(value))
   }
   return +value || 0
