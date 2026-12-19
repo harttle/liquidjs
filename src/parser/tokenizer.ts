@@ -1,10 +1,10 @@
 import { FilteredValueToken, TagToken, HTMLToken, HashToken, QuotedToken, LiquidTagToken, OutputToken, ValueToken, Token, RangeToken, FilterToken, TopLevelToken, PropertyAccessToken, OperatorToken, LiteralToken, IdentifierToken, NumberToken } from '../tokens'
 import { OperatorHandler } from '../render/operator'
-import { LiteralValue, Trie, createTrie, ellipsis, literalValues, TokenizationError, QUOTE, BLANK, NUMBER, getType, isWord, isString } from '../util'
+import { LiteralValue, Trie, createTrie, ellipsis, literalValues, TokenizationError, QUOTE, BLANK, getType, isWord, isString } from '../util'
 import { Operators, Expression } from '../render'
 import { NormalizedFullOptions, defaultOptions } from '../liquid-options'
 import { FilterArg } from './filter-arg'
-import { scanInteger } from './number'
+import { scanNumber } from './number'
 import { whiteSpaceCtrl } from './whitespace-ctrl'
 
 export class Tokenizer {
@@ -364,13 +364,9 @@ export class Tokenizer {
 
   readNumber (): NumberToken | undefined {
     this.skipBlank()
-    let n = scanInteger(this.input, this.p, this.N) - this.p
+    const n = scanNumber(this.input, this.p, this.N) - this.p
     if (!n) return
-    if (this.peek(n) === '.' && this.peek(n + 1) !== '.') { // skip range syntax
-      n++
-      while (this.peekType(n) & NUMBER) n++
-      if (this.peek(n) === '.' && this.peek(n + 1) !== '.') return
-    }
+    if (this.peek(n) === '.' && this.peek(n + 1) !== '.') return
     if (!isWord(this.peek(n))) {
       const num = new NumberToken(this.input, this.p, this.p + n, this.file)
       this.advance(n)
