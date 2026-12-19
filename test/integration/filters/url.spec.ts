@@ -33,6 +33,10 @@ describe('filters/url', () => {
       const html = liquid.parseAndRenderSync('{{ "Tetsuro Takara" | url_encode }}')
       expect(html).toEqual('Tetsuro+Takara')
     })
+    it('should escape the same chars as CGI.escape', () => {
+      const html = liquid.parseAndRenderSync('{{ "it\'s (a)*test!~" | url_encode }}')
+      expect(html).toEqual('it%27s+%28a%29%2Atest%21~')
+    })
   })
 
   describe('cgi_escape', () => {
