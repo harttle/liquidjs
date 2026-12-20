@@ -1,3 +1,28 @@
+## [10.31.1](https://github.com/harttle/liquidjs/compare/v10.31.0...v10.31.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* capitalize supplementary Unicode letters ([#1044](https://github.com/harttle/liquidjs/issues/1044)) ([61b8e3b](https://github.com/harttle/liquidjs/commit/61b8e3bbfc749ba8d51d802d87ca8bb91b7d8ece))
+* **ci:** SHA cursor for consolidate + upgrade all-contributors CLI ([#1053](https://github.com/harttle/liquidjs/issues/1053)) ([3971a59](https://github.com/harttle/liquidjs/commit/3971a59351c704534840b150b548f79ade9c4d69))
+* count Unicode code points for string size ([#1066](https://github.com/harttle/liquidjs/issues/1066)) ([1c09bcd](https://github.com/harttle/liquidjs/commit/1c09bcd277ece699da9f4fb0b956a23eceb93ee4))
+* **date:** don't leak host DST transitions into fixed-timezone dates ([#1031](https://github.com/harttle/liquidjs/issues/1031)) ([5d408c5](https://github.com/harttle/liquidjs/commit/5d408c5fbc4d8b7e5a31c87e4dc309c711b33257))
+* **for:** continue after a loop that itself uses offset:continue ([#1032](https://github.com/harttle/liquidjs/issues/1032)) ([786cdc1](https://github.com/harttle/liquidjs/commit/786cdc1e65b4eab1a5ec59ce3b231e8a3044671d))
+* nil equals blank from either side ([#1026](https://github.com/harttle/liquidjs/issues/1026)) ([a72e97b](https://github.com/harttle/liquidjs/commit/a72e97b66cc0e18faade7301d66dbb3ea3700153))
+* reject unsafe integer range bounds ([#996](https://github.com/harttle/liquidjs/issues/996)) ([8cc28fd](https://github.com/harttle/liquidjs/commit/8cc28fd239d34909bdf1aa3cd91c73adea97ca48))
+* **replace:** match an empty pattern at Unicode character boundaries ([#1039](https://github.com/harttle/liquidjs/issues/1039)) ([69ac7b6](https://github.com/harttle/liquidjs/commit/69ac7b622cada7b37782607f6de73500fc22604a))
+* **round:** truncate a fractional digits argument like Ruby Liquid ([#1020](https://github.com/harttle/liquidjs/issues/1020)) ([bad1a8a](https://github.com/harttle/liquidjs/commit/bad1a8ac764882881e3e28acab4135d94009bca4))
+* **uniq, compact:** support the property argument like Ruby Liquid ([#1035](https://github.com/harttle/liquidjs/issues/1035)) ([5aef1db](https://github.com/harttle/liquidjs/commit/5aef1dbdd1beb82b8562ef0d9f0161001853b166))
+* use Liquid truthiness in find_exp, find_index_exp, and has_exp ([#1040](https://github.com/harttle/liquidjs/issues/1040)) ([6c97c40](https://github.com/harttle/liquidjs/commit/6c97c40e3fcf843654d7e6d93b9a87b86e92c126))
+* use Liquid truthiness in where_exp and reject_exp ([#1033](https://github.com/harttle/liquidjs/issues/1033)) ([006dbba](https://github.com/harttle/liquidjs/commit/006dbba0eb4dca81b75fb9c744f263af051573dc))
+* use numeric prefixes in math filters ([#1016](https://github.com/harttle/liquidjs/issues/1016)) ([740b87a](https://github.com/harttle/liquidjs/commit/740b87ae245e85d9ba802aa24c581b2e5f086ee1))
+* write contributors rc before generating README ([#1054](https://github.com/harttle/liquidjs/issues/1054)) ([e022e1a](https://github.com/harttle/liquidjs/commit/e022e1a1c76aa36fab3672ad9aeee8d67c38a386))
+
+
+### Performance Improvements
+
+* **tokenizer:** use a dense ASCII type table for character lookups ([#1001](https://github.com/harttle/liquidjs/issues/1001)) ([ef5f673](https://github.com/harttle/liquidjs/commit/ef5f6733de7baf7e3085100508cc4dbfa441d02c))
+
 # [10.31.0](https://github.com/harttle/liquidjs/compare/v10.30.1...v10.31.0) (2026-11-30)
 
 
