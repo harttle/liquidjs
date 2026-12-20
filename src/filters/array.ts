@@ -2,7 +2,7 @@ import { toArray, argumentsToValue, toValue, stringify, caseInsensitiveCompare, 
 import { arrayIncludes, equals, evalToken, isTruthy } from '../render'
 import { Value, FilterImpl } from '../template'
 import { Tokenizer } from '../parser'
-import type { Scope } from '../context'
+import type { Context, Scope } from '../context'
 import { EmptyDrop } from '../drop'
 
 export const join = argumentsToValue(function (this: FilterImpl, v: any[], arg: string) {
@@ -261,14 +261,26 @@ export function * find_exp<T extends object> (this: FilterImpl, arr: T[], itemNa
   return result ? result[1] : undefined
 }
 
+function * flatten<T> (array: T[], context: Context): IterableIterator<T> {
+  for (const item of array) {
+    if (Array.isArray(item)) {
+      context.memoryLimit.use(item.length)
+      yield * flatten(item, context)
+    } else yield item
+  }
+}
+
 export function * uniq<T> (this: FilterImpl, arr: T[], property?: string): IterableIterator<unknown> {
   arr = toArray(arr)
   this.context.memoryLimit.use(arr.length)
   property = toValue(property)
-  if (isNil(property)) return [...new Set(arr)]
+  if (isNil(property)) {
+    const items = [...new Set(arr)]
+    return items.some(Array.isArray) ? [...new Set(flatten(items, this.context))] : items
+  }
   const seen = new Set()
   const results = []
-  for (const item of arr) {
+  for (const item of flatten(arr, this.context)) {
     const value = toValue(yield this.context._getFromScope(item, stringify(property), false)) ?? null
     if (seen.has(value)) continue
     seen.add(value)
