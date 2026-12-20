@@ -262,11 +262,33 @@ export function * find_exp<T extends object> (this: FilterImpl, arr: T[], itemNa
 }
 
 function * flatten<T> (array: T[], context: Context): IterableIterator<T> {
-  for (const item of array) {
-    if (Array.isArray(item)) {
-      context.memoryLimit.use(item.length)
-      yield * flatten(item, context)
-    } else yield item
+  const ancestors = new Set([array])
+  const stack = [{ array, iterator: array[Symbol.iterator]() }]
+  try {
+    while (stack.length) {
+      const current = stack.pop()!
+      const step = current.iterator.next()
+      if (step.done) {
+        ancestors.delete(current.array)
+        continue
+      }
+      const value = step.value
+      stack.push(current)
+      if (Array.isArray(value)) {
+        context.memoryLimit.use(value.length)
+        if (ancestors.has(value)) throw new RangeError()
+        ancestors.add(value)
+        stack.push({ array: value, iterator: value[Symbol.iterator]() })
+      } else yield value
+    }
+  } finally {
+    while (stack.length) {
+      try {
+        stack.pop()!.iterator.return?.()
+      } catch {
+        // Keep the original error and close the remaining iterators.
+      }
+    }
   }
 }
 
