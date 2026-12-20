@@ -2,7 +2,7 @@ import { toArray, argumentsToValue, toValue, stringify, caseInsensitiveCompare, 
 import { arrayIncludes, equals, evalToken, isTruthy } from '../render'
 import { Value, FilterImpl } from '../template'
 import { Tokenizer } from '../parser'
-import type { Scope } from '../context'
+import type { Context, Scope } from '../context'
 import { EmptyDrop } from '../drop'
 
 export const join = argumentsToValue(function (this: FilterImpl, v: any[], arg: string) {
@@ -261,14 +261,48 @@ export function * find_exp<T extends object> (this: FilterImpl, arr: T[], itemNa
   return result ? result[1] : undefined
 }
 
+function * flatten<T> (array: T[], context: Context): IterableIterator<T> {
+  const ancestors = new Set([array])
+  const stack = [{ array, iterator: array[Symbol.iterator]() }]
+  try {
+    while (stack.length) {
+      const current = stack.pop()!
+      const step = current.iterator.next()
+      if (step.done) {
+        ancestors.delete(current.array)
+        continue
+      }
+      const value = step.value
+      stack.push(current)
+      if (Array.isArray(value)) {
+        context.memoryLimit.use(value.length)
+        if (ancestors.has(value)) throw new RangeError()
+        ancestors.add(value)
+        stack.push({ array: value, iterator: value[Symbol.iterator]() })
+      } else yield value
+    }
+  } finally {
+    while (stack.length) {
+      try {
+        stack.pop()!.iterator.return?.()
+      } catch {
+        // Keep the original error and close the remaining iterators.
+      }
+    }
+  }
+}
+
 export function * uniq<T> (this: FilterImpl, arr: T[], property?: string): IterableIterator<unknown> {
   arr = toArray(arr)
   this.context.memoryLimit.use(arr.length)
   property = toValue(property)
-  if (isNil(property)) return [...new Set(arr)]
+  if (isNil(property)) {
+    const items = [...new Set(arr)]
+    return items.some(Array.isArray) ? [...new Set(flatten(items, this.context))] : items
+  }
   const seen = new Set()
   const results = []
-  for (const item of arr) {
+  for (const item of flatten(arr, this.context)) {
     const value = toValue(yield this.context._getFromScope(item, stringify(property), false)) ?? null
     if (seen.has(value)) continue
     seen.add(value)
