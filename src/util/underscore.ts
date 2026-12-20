@@ -1,4 +1,5 @@
 import { Drop } from '../drop/drop'
+import { scanInteger, scanNumber } from '../parser/number'
 
 export const toString = Object.prototype.toString
 const toLowerCase = String.prototype.toLowerCase
@@ -81,7 +82,13 @@ export function toValue (value: any): any {
 }
 
 export function toNumber (value: any): number {
-  return +toValue(value) || 0
+  value = toValue(value)
+  if (typeof value === 'string') {
+    value = value.trim()
+    // strings the parser doesn't read as one number (`3.5px`, `1e3`) use their integer prefix
+    if (scanNumber(value) !== value.length) value = value.slice(0, scanInteger(value))
+  }
+  return +value || 0
 }
 
 export function isNumber (value: any): value is number {
