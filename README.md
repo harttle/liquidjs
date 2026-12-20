@@ -274,6 +274,12 @@ Want to contribute? see [Contribution Guidelines][contribution]. Thanks goes to 
       <td align="center" valign="top" width="14.28%"><a href="https://MrAdib.com/"><img src="https://avatars.githubusercontent.com/u/8861284?v=4&size=100" width="100px" height="100px" alt="MrAdib"/><br /><sub><b>MrAdib</b></sub></a><br /><a href="https://github.com/harttle/liquidjs/commits?author=JohnAdib" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/TheSynt4x"><img src="https://avatars.githubusercontent.com/u/33122401?v=4&size=100" width="100px" height="100px" alt="null"/><br /><sub><b>null</b></sub></a><br /><a href="https://github.com/harttle/liquidjs/commits?author=TheSynt4x" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/MFA-G"><img src="https://avatars.githubusercontent.com/u/136257088?v=4&size=100" width="100px" height="100px" alt="Mochammad Fadhlan Al-Ghiffari"/><br /><sub><b>Mochammad Fadhlan Al-Ghiffari</b></sub></a><br /><a href="https://github.com/harttle/liquidjs/commits?author=MFA-G" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://aariv.xyz"><img src="https://avatars.githubusercontent.com/u/287273626?v=4&size=100" width="100px" height="100px" alt="Aariv Patel"/><br /><sub><b>Aariv Patel</b></sub></a><br /><a href="https://github.com/harttle/liquidjs/commits?author=draarivpatel-ui" title="Code">💻</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="http://gitreset.dev"><img src="https://avatars.githubusercontent.com/u/41824020?v=4&size=100" width="100px" height="100px" alt="Kush Choudhary"/><br /><sub><b>Kush Choudhary</b></sub></a><br /><a href="https://github.com/harttle/liquidjs/commits?author=searchformyusername" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="http://amal.zone"><img src="https://avatars.githubusercontent.com/u/58995855?v=4&size=100" width="100px" height="100px" alt="Amal Saidov"/><br /><sub><b>Amal Saidov</b></sub></a><br /><a href="https://github.com/harttle/liquidjs/commits?author=amalsaidov" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://linktr.ee/ga1b"><img src="https://avatars.githubusercontent.com/u/16121666?v=4&size=100" width="100px" height="100px" alt="Gal Be"/><br /><sub><b>Gal Be</b></sub></a><br /><a href="https://github.com/harttle/liquidjs/commits?author=g4lb" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
