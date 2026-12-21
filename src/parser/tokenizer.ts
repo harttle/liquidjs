@@ -378,6 +378,8 @@ export class Tokenizer {
     this.skipBlank()
     const end = this.matchTrie(this.literalTrie)
     if (end === -1) return
+    const next = this.peek(end - this.p)
+    if (next === '[' || (next === '.' && isWord(this.peek(end - this.p + 1)))) return
     const literal = new LiteralToken(this.input, this.p, end, this.file)
     this.p = end
     return literal

@@ -28,6 +28,12 @@ describe('Liquid', function () {
       const html = await engine.parseAndRender('{{"foo"}}')
       expect(html).toBe('foo')
     })
+    it('should read a literal word followed by a property as a variable', async function () {
+      const src = '{{ blank.a }}|{{ empty["b"] }}|{{ nil.x.y }}|{% if false.x == 7 %}true{% endif %}'
+      const scope = { blank: { a: 1 }, empty: { b: 2 }, nil: { x: { y: 3 } }, false: { x: 7 } }
+      const html = await engine.parseAndRender(src, scope)
+      expect(html).toBe('1|2|3|true')
+    })
     it('should parse and render complex output', async function () {
       const tpl = '{{ "Welcome|to]Liquid" | split: "|" | join: "("}}'
       const html = await engine.parseAndRender(tpl)
