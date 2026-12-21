@@ -231,6 +231,11 @@ describe('Expression', function () {
       expect(await toPromise(create('(1.5..3.7)').evaluate(ctx))).toEqual([1, 2, 3])
       expect(await toPromise(create('(-1.5..1.5)').evaluate(ctx))).toEqual([-1, 0, 1])
     })
+    it('should treat an undefined or non-numeric string bound as 0', async function () {
+      expect(await toPromise(create('(foo..2)').evaluate(ctx))).toEqual([0, 1, 2])
+      expect(await toPromise(create('("foo"..2)').evaluate(ctx))).toEqual([0, 1, 2])
+      expect(await toPromise(create('(-2..foo)').evaluate(ctx))).toEqual([-2, -1, 0])
+    })
     it('should throw if .. not matched', async function () {
       expect(() => create('(3.5')).toThrow('invalid range syntax')
       expect(() => create('(3 5')).toThrow('invalid range syntax')
