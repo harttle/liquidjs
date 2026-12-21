@@ -154,14 +154,15 @@ export function squish (this: FilterImpl, v: string) {
 export function capitalize (this: FilterImpl, str: string) {
   str = stringify(str)
   this.context.memoryLimit.use(str.length)
-  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase()
+  const firstCharacterEnd = advanceCodePoints(str, 0, 1)
+  return str.slice(0, firstCharacterEnd).toUpperCase() + str.slice(firstCharacterEnd).toLowerCase()
 }
 
 export function replace (this: FilterImpl, v: string, pattern: string, replacement: string) {
   const str = stringify(v)
   pattern = stringify(pattern)
   replacement = stringify(replacement)
-  const parts = str.split(pattern)
+  const parts = pattern === '' ? ['', ...str, ''] : str.split(pattern)
   const outputSize = str.length + (parts.length - 1) * (replacement.length - pattern.length)
   this.context.memoryLimit.use(outputSize)
   return parts.join(replacement)

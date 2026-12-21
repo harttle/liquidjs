@@ -155,6 +155,23 @@ describe('filters/date', function () {
     it('should truncate %s toward the epoch like Ruby strftime', function () {
       return test('{{ "2026-06-30T17:00:00.500Z" | date: "%s" }}', '1782838800')
     })
+    describe('around host DST transitions', function () {
+      // every instant within an hour of a host UTC offset change in 2021 (none if the host has no DST)
+      const instants: string[] = []
+      for (let t = Date.UTC(2021, 0, 1); t < Date.UTC(2022, 0, 1); t += 30 * 60 * 1000) {
+        if (new Date(t).getTimezoneOffset() === new Date(t + 30 * 60 * 1000).getTimezoneOffset()) continue
+        for (const delta of [-90, -60, -30, 0, 30, 60, 90]) {
+          instants.push(new Date(t + delta * 60 * 1000).toISOString().slice(0, 19))
+        }
+      }
+      instants.push('2021-06-01T12:00:00')
+      it.each(instants)('should render %s as the same wall-clock time under timezoneOffset 0', function (iso) {
+        return test('{{ "' + iso + 'Z" | date: "%Y-%m-%dT%H:%M:%S" }}', iso, undefined, { timezoneOffset: 0 })
+      })
+      it.each(instants)('should render %s as the same wall-clock time under a timezone argument', function (iso) {
+        return test('{{ "' + iso + 'Z" | date: "%Y-%m-%dT%H:%M:%S", 0 }}', iso)
+      })
+    })
     it('should offset date literal with timezone 00:00 specified', function () {
       return test('{{ "1990-12-31T23:00:00+00:00" | date: "%Y-%m-%dT%H:%M:%S"}}', '1990-12-31T17:00:00', undefined, opts)
     })

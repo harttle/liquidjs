@@ -1,9 +1,11 @@
 import { Drop } from './drop'
 import { Comparable } from './comparable'
+import { EmptyDrop } from './empty-drop'
 import { isNil, toValue } from '../util'
 
 export class NullDrop extends Drop implements Comparable {
   public * equals (value: any): Generator<unknown, boolean, any> {
+    if (value instanceof EmptyDrop) return yield value.equals(this)
     return isNil(yield toValue(value))
   }
   public gt () {

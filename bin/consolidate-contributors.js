@@ -1,0 +1,174 @@
+const fs = require('fs')
+const path = require('path')
+const { execFileSync } = require('child_process')
+
+const OWNER = 'harttle'
+const REPO = 'liquidjs'
+const ROOT = path.resolve(__dirname, '..')
+const RC_PATH = path.join(ROOT, '.all-contributorsrc')
+const PR_BODY_PATH = path.join(ROOT, '.github', 'contributors-pr-body.md')
+
+const TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || ''
+const argv = process.argv.slice(2)
+const DRY_RUN = argv.includes('--dry-run')
+const prsFileArg = readArg('--prs-file')
+
+function readArg (name) {
+  const i = argv.indexOf(name)
+  return i >= 0 ? argv[i + 1] : undefined
+}
+
+function git (args) {
+  return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim()
+}
+
+function isBot (login) {
+  return /\[bot\]$/i.test(login) || /(^|-)bot$/i.test(login) || login === 'allcontributors'
+}
+
+// Map a conventional-commit PR title to an all-contributors contribution type.
+function contributionType (title) {
+  const m = /^(\w+)(\([^)]*\))?!?:/.exec(title || '')
+  const prefix = m ? m[1].toLowerCase() : ''
+  if (prefix === 'docs') return 'doc'
+  if (prefix === 'test') return 'test'
+  return 'code'
+}
+
+function normalizeProfile (user) {
+  const blog = (user.blog || '').trim()
+  if (blog) return /^https?:\/\//.test(blog) ? blog : 'http://' + blog
+  return user.html_url
+}
+
+async function gh (url) {
+  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'liquidjs-contributors-bot' }
+  if (TOKEN) headers.Authorization = 'Bearer ' + TOKEN
+  const res = await fetch(url, { headers })
+  if (!res.ok) {
+    const body = await res.text()
+    throw new Error(`GitHub API ${res.status} for ${url}: ${body.slice(0, 300)}`)
+  }
+  return res.json()
+}
+
+// Collect merged PR numbers on first-parent history after `since`, or all of it when unset.
+function collectPrNumbersSince (since) {
+  const range = since ? `${since}..HEAD` : 'HEAD'
+  const log = git(['log', '--first-parent', range, '--format=%H %s'])
+  if (!log) return []
+  const numbers = new Set()
+  for (const line of log.split('\n')) {
+    const m = /\(#(\d+)\)\s*$/.exec(line)
+    if (m) numbers.add(Number(m[1]))
+  }
+  return [...numbers]
+}
+
+async function fetchMergedPRs (since) {
+  if (prsFileArg) {
+    return JSON.parse(fs.readFileSync(prsFileArg, 'utf8'))
+  }
+
+  const numbers = collectPrNumbersSince(since)
+  const out = []
+  for (const number of numbers) {
+    const pr = await gh(`https://api.github.com/repos/${OWNER}/${REPO}/pulls/${number}`)
+    if (!pr.merged || !pr.user) continue
+    out.push({
+      number: pr.number,
+      title: pr.title,
+      login: pr.user.login
+    })
+  }
+  return out
+}
+
+async function main () {
+  const rc = JSON.parse(fs.readFileSync(RC_PATH, 'utf8'))
+  const existing = new Set(rc.contributors.map(c => c.login.toLowerCase()))
+  const headSha = git(['rev-parse', 'HEAD'])
+  const since = rc.since
+
+  console.log(since
+    ? `Scanning PRs merged after ${since} (HEAD ${headSha})`
+    : `Scanning all history (HEAD ${headSha})`)
+  const prs = await fetchMergedPRs(since)
+  console.log(`Found ${prs.length} merged PR(s) in window`)
+
+  // Group qualifying PRs by author login (preserve first-seen casing).
+  const byAuthor = new Map()
+  for (const pr of prs) {
+    const login = pr.login
+    if (isBot(login)) continue
+    if (existing.has(login.toLowerCase())) continue
+    if (!byAuthor.has(login)) byAuthor.set(login, { login, prs: [], types: new Set() })
+    const entry = byAuthor.get(login)
+    entry.prs.push(pr.number)
+    entry.types.add(contributionType(pr.title))
+  }
+
+  const additions = [...byAuthor.values()]
+  console.log(`New contributors to add: ${additions.length}`)
+  for (const a of additions) {
+    console.log(`  ${a.login} [${[...a.types].join(', ')}] from ${a.prs.map(n => '#' + n).join(', ')}`)
+  }
+
+  if (DRY_RUN) {
+    console.log('Dry run — no files written.')
+    return
+  }
+
+  if (additions.length) {
+    for (const a of additions) {
+      const user = await gh(`https://api.github.com/users/${a.login}`)
+      rc.contributors.push({
+        login: user.login,
+        name: user.name || user.login,
+        avatar_url: user.avatar_url,
+        profile: normalizeProfile(user),
+        contributions: orderTypes(a.types)
+      })
+      existing.add(a.login.toLowerCase())
+    }
+    rc.since = headSha
+    fs.writeFileSync(RC_PATH, JSON.stringify(rc, null, 2) + '\n')
+    regenerateReadme()
+    fs.writeFileSync(PR_BODY_PATH, renderPrBody(additions))
+  }
+
+  // Expose a flag the workflow can branch on.
+  if (process.env.GITHUB_OUTPUT) {
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, `added=${additions.length}\n`)
+  }
+}
+
+function orderTypes (set) {
+  return ['code', 'doc', 'test'].filter(t => set.has(t))
+}
+
+function regenerateReadme () {
+  const cliPath = require.resolve('@all-contributors/cli/dist/cli.js', { paths: [ROOT] })
+  execFileSync(process.execPath, [cliPath, 'generate'], { cwd: ROOT, stdio: 'inherit' })
+}
+
+function renderPrBody (additions) {
+  const lines = [
+    'Automated consolidation of contributors from recently merged pull requests',
+    'that were not yet credited in the [all-contributors](https://allcontributors.org/) list.',
+    '',
+    'New contributors and the pull request(s) that qualified them:',
+    ''
+  ]
+  for (const a of additions) {
+    const refs = a.prs.map(n => '#' + n).join(', ')
+    lines.push(`- @${a.login} (${orderTypes(a.types).join(', ')}) — ${refs}`)
+  }
+  lines.push('')
+  return lines.join('\n')
+}
+
+main().catch(err => {
+  console.error(err)
+  process.exit(1)
+})

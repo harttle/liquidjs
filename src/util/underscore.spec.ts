@@ -20,6 +20,33 @@ describe('util/underscore', function () {
       expect(_.isNumber(0)).toBeTruthy()
     })
   })
+  describe('.toNumber()', function () {
+    it('should convert plain numeric strings', function () {
+      expect(_.toNumber('1.5')).toBe(1.5)
+      expect(_.toNumber('1.')).toBe(1)
+      expect(_.toNumber('+2')).toBe(2)
+      expect(_.toNumber('  -2.5  ')).toBe(-2.5)
+    })
+    it('should use the integer prefix of other strings', function () {
+      expect(_.toNumber('3.5px')).toBe(3)
+      expect(_.toNumber('0x10')).toBe(0)
+      expect(_.toNumber('1e3')).toBe(1)
+      expect(_.toNumber('.5')).toBe(0)
+      expect(_.toNumber('Infinity')).toBe(0)
+      expect(_.toNumber('1.2.3')).toBe(1)
+      expect(_.toNumber('')).toBe(0)
+      expect(_.toNumber('1e3px')).toBe(1)
+      expect(_.toNumber('-0px')).toBe(0)
+      expect(_.toNumber('-.5px')).toBe(0)
+    })
+    it('should convert invalid strings and non-string values as before', function () {
+      expect(_.toNumber('abc')).toBe(0)
+      expect(_.toNumber(true)).toBe(1)
+      expect(_.toNumber(false)).toBe(0)
+      expect(_.toNumber(null)).toBe(0)
+      expect(_.toNumber(undefined)).toBe(0)
+    })
+  })
   describe('.stringify()', function () {
     it('should return "" for null', function () {
       expect(_.stringify(null)).toBe('')

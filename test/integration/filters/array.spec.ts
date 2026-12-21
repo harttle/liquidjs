@@ -110,6 +110,10 @@ describe('filters/array', function () {
       const posts = [{ category: 'foo' }, { category: 'bar' }, { foo: 'bar' }]
       return test('{{posts | map: "category" | compact}}', { posts }, 'foobar')
     })
+    it('should compact by property', function () {
+      const posts = [{ title: 'a', category: 'foo' }, { title: 'b' }, { title: 'c', category: null }, { title: 'd', category: false }]
+      return test('{{posts | compact: "category" | map: "title" | join: ","}}', { posts }, 'a,d')
+    })
   })
 
   describe('concat', () => {
@@ -241,6 +245,7 @@ describe('filters/array', function () {
       '{{ "Ground control to Major Tom." | size }}',
       '28'
     ))
+    it('should count Unicode code points in strings', () => test('{{ s | size }}|{{ s.size }}', { s: 'a😀b' }, '3|3'))
     it('should return array size', () => test(
       '{% assign my_array = "apples, oranges, peaches, plums" | split: ", " %}{{ my_array | size }}',
       '4'
@@ -429,6 +434,17 @@ describe('filters/array', function () {
     })
     it('should uniq falsy value', function () {
       return test('{{"" | uniq | join: ","}}', '')
+    })
+    it('should uniq by property', function () {
+      const products = [
+        { title: 'Vacuum', type: 'living room' },
+        { title: 'Spatula', type: 'kitchen' },
+        { title: 'Television', type: 'living room' },
+        { title: 'Coffee mug' },
+        { title: 'Garlic press', type: 'kitchen' },
+        { title: 'Sneakers', type: null }
+      ]
+      return test('{{products | uniq: "type" | map: "title" | join: ","}}', { products }, 'Vacuum,Spatula,Coffee mug')
     })
   })
   describe('where', function () {
@@ -628,6 +644,10 @@ describe('filters/array', function () {
         `
       return test(tpl, scope, html)
     })
+    it('should select items whose exp is truthy', function () {
+      return test('{{ products | where_exp: "item", "item.type" | map: "title" | join: "," }}', { products },
+        'Vacuum,Spatula,Television,Garlic press')
+    })
   })
   describe('reject', function () {
     const products = [
@@ -710,6 +730,10 @@ describe('filters/array', function () {
         - Spatula
         - Garlic press
         `)
+    })
+    it('should reject items whose exp is truthy', function () {
+      return test('{{ products | reject_exp: "item", "item.type" | map: "title" | join: "," }}', { products },
+        'Coffee mug,Limited edition sneakers,Boring sneakers')
     })
   })
   describe('group_by', function () {
@@ -848,6 +872,11 @@ describe('filters/array', function () {
         { members },
         `false`)
     })
+    it('should use Liquid truthiness for expression result', async function () {
+      const items = [{ count: 0 }, { count: '' }]
+      await test(`{{ items | has_exp: "item", "item.count" | json }}`, { items }, `true`)
+      await test(`{{ items | has_exp: "item", "item.count" | json }}`, { items }, `false`, { jsTruthy: true })
+    })
   })
   describe('find', function () {
     const members = [
@@ -910,6 +939,11 @@ describe('filters/array', function () {
         { members },
         ``)
     })
+    it('should use Liquid truthiness for expression result', async function () {
+      const items = [{ v: false }, { v: null }, { v: 0, id: 1 }, { v: 1, id: 2 }]
+      await test(`{{ items | find_exp: "item", "item.v" | json }}`, { items }, `{"v":0,"id":1}`)
+      await test(`{{ items | find_exp: "item", "item.v" | json }}`, { items }, `{"v":1,"id":2}`, { jsTruthy: true })
+    })
   })
   describe('find_index', function () {
     const members = [
@@ -967,6 +1001,11 @@ describe('filters/array', function () {
         `{{ members | find_index_exp: "item", "item.graduation_year == 2018" | json }}`,
         { members },
         ``)
+    })
+    it('should use Liquid truthiness for expression result', async function () {
+      const items = [{ label: '' }, { label: 'a' }]
+      await test(`{{ items | find_index_exp: "item", "item.label" | json }}`, { items }, `0`)
+      await test(`{{ items | find_index_exp: "item", "item.label" | json }}`, { items }, `1`, { jsTruthy: true })
     })
   })
 })

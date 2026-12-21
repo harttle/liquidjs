@@ -55,7 +55,6 @@ export class LiquidDate {
   private timezoneOffset: number
   private timezoneName: string
   private date: Date
-  private displayDate: Date
   private DateTimeFormat = getDateTimeFormat()
   public timezoneFixed: boolean
   constructor (
@@ -70,10 +69,12 @@ export class LiquidDate {
     }
     this.timezoneOffset = isString(timezone) ? LiquidDate.getTimezoneOffset(timezone, this.date) : timezone
     this.timezoneName = isString(timezone) ? timezone : ''
+  }
 
+  private get displayDate (): Date {
     const diff = (this.date.getTimezoneOffset() - this.timezoneOffset) * OneMinute
     const time = this.date.getTime() + diff
-    this.displayDate = new Date(time)
+    return new Date(this.date.getTime() + (new Date(time).getTimezoneOffset() - this.timezoneOffset) * OneMinute)
   }
 
   getTime () {

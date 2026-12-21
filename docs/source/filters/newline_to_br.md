@@ -19,5 +19,7 @@ there
 Output
 ```html
 
-<br/>Hello<br/>there<br/>
+<br />
+Hello<br />
+there<br />
 ```
