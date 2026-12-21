@@ -253,6 +253,35 @@ describe('Issues', function () {
     const html = await engine.parseAndRender(`{% assign a = "x,y,z" | split: ',' -%}{{ a[-1] }} {{ a[-3] }} {{ a[-8] }}`)
     expect(html).toBe('z x ')
   })
+  it('Access array items from the right with dotted negative indexes #1028', async () => {
+    const engine = new Liquid()
+    const html = await engine.parseAndRender(`{% assign a = "x,y,z" | split: ',' -%}{{ a.-1 }} {{ a.-3 }} {{ a.-8 }}`)
+    expect(html).toBe('z x ')
+  })
+  describe('Array index keys #1028', function () {
+    const list = ['a', 'b', 'c']
+    const nonIndexKeys: [string, unknown][] = [
+      ['nil', null],
+      ['""', ''],
+      ['" "', ' '],
+      ['true', true],
+      ['false', false],
+      ['"01"', '01'],
+      ['[]', []]
+    ]
+    for (const [name, k] of nonIndexKeys) {
+      it(`does not read an element for k = ${name}`, async () => {
+        const engine = new Liquid()
+        const html = await engine.parseAndRender('{{ list[k] }}', { list, k })
+        expect(html).toBe('')
+      })
+    }
+    it('reads elements for number keys and negative string keys', async () => {
+      const engine = new Liquid()
+      const html = await engine.parseAndRender('{{ list[-1] }} {% assign i = -1 %}{{ list[i] }} {{ list[k] }} {{ list["-1"] }} {{ list.1 }}', { list, k: -1 })
+      expect(html).toBe('c c c c b')
+    })
+  })
   it('contains operator does not support Drop #492', async () => {
     class TemplateDrop extends Drop {
       valueOf () { return 'product' }
