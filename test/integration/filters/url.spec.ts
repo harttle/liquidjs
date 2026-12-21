@@ -80,6 +80,20 @@ describe('filters/url', () => {
         expect(html).toEqual('the-config-yml-file')
       })
 
+      it('should slugify uppercase accented characters with latin mode', () => {
+        expect(liquid.parseAndRenderSync('{{ "CAFÉ Über Éclair Ça va Ñoño Æther" | slugify: "latin" }}'))
+          .toEqual('cafe-uber-eclair-ca-va-nono-aether')
+        expect(liquid.parseAndRenderSync('{{ "ÀÁÂÃÄÅ Æ Ç ÈÉÊË ÌÍÎÏ Ð Ñ ÒÓÔÕÖØ ÙÚÛÜ ÝŸ" | slugify: "latin" }}'))
+          .toEqual('aaaaaa-ae-c-eeee-iiii-d-n-oooooo-uuuu-yy')
+      })
+
+      it('should preserve case for uppercase accented characters with latin mode and cased=true', () => {
+        expect(liquid.parseAndRenderSync('{{ "CAFÉ Über Éclair Ça va Ñoño Æther" | slugify: "latin", true }}'))
+          .toEqual('CAFE-Uber-Eclair-Ca-va-Nono-AEther')
+        expect(liquid.parseAndRenderSync('{{ "ÀÁÂÃÄÅ Æ Ç ÈÉÊË ÌÍÎÏ Ð Ñ ÒÓÔÕÖØ ÙÚÛÜ ÝŸ" | slugify: "latin", true }}'))
+          .toEqual('AAAAAA-AE-C-EEEE-IIII-D-N-OOOOOO-UUUU-YY')
+      })
+
       it('should slugify with none mode', () => {
         const html = liquid.parseAndRenderSync('{{ "The _config.yml file" | slugify: "none" }}')
         expect(html).toEqual('the _config.yml file')
