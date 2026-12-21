@@ -30,6 +30,46 @@ describe('filters/object', function () {
       expect(liquid.parseAndRenderSync('{{obj | json: 4}}', scope)).toBe(result)
     })
   })
+  describe('flatten_keys', function () {
+    it('should join the path to each leaf with dots', () => {
+      const obj = { session: { user_agents: ['curl'], source_ips: ['10.0.0.1'] }, count: 3 }
+      expect(liquid.parseAndRenderSync('{{obj | flatten_keys | json}}', { obj })).toBe('{"session.user_agents":["curl"],"session.source_ips":["10.0.0.1"],"count":3}')
+    })
+    it('should keep arrays, null and empty objects as leaves', () => {
+      const obj = { a: [{ b: 1 }], c: null, d: {} }
+      expect(liquid.parseAndRenderSync('{{obj | flatten_keys | json}}', { obj })).toBe('{"a":[{"b":1}],"c":null,"d":{}}')
+    })
+    it('should keep an empty key as part of the path', () => {
+      const obj = { '': { a: 1 }, a: 2 }
+      expect(liquid.parseAndRenderSync('{{obj | flatten_keys | json}}', { obj })).toBe('{".a":1,"a":2}')
+    })
+    it('should keep a key named __proto__', () => {
+      const obj = JSON.parse('{"a":{"__proto__":1}}')
+      expect(liquid.parseAndRenderSync('{{obj | flatten_keys | json}}', { obj })).toBe('{"a.__proto__":1}')
+    })
+    it('should return a value that is not an object unchanged', () => {
+      expect(liquid.parseAndRenderSync('{{"foo" | flatten_keys}}')).toBe('foo')
+      expect(liquid.parseAndRenderSync('{{arr | flatten_keys | json}}', { arr: [1, 2] })).toBe('[1,2]')
+    })
+    it('should return a value that is not a plain object unchanged', () => {
+      class Foo { a = { b: 1 } }
+      expect(liquid.parseAndRenderSync('{{foo | flatten_keys | json}}', { foo: new Foo() })).toBe('{"a":{"b":1}}')
+      expect(liquid.parseAndRenderSync('{{date | flatten_keys | json}}', { date: new Date(0) })).toBe('"1970-01-01T00:00:00.000Z"')
+    })
+    it('should keep a nested value that is not a plain object as a leaf', () => {
+      class Foo { a = { b: 1 } }
+      expect(liquid.parseAndRenderSync('{{obj | flatten_keys | json}}', { obj: { x: { foo: new Foo() } } })).toBe('{"x.foo":{"a":{"b":1}}}')
+    })
+    it('should keep a cyclic reference as a leaf', () => {
+      const obj: Record<string, any> = { a: { b: 1 } }
+      obj.a.self = obj.a
+      expect(liquid.parseAndRenderSync('{{obj | flatten_keys | inspect}}', { obj })).toBe('{"a.b":1,"a.self":{"b":1,"self":"[Circular]"}}')
+    })
+    it('should charge memoryLimit for the paths it builds', () => {
+      const liquid = new Liquid({ memoryLimit: 5 })
+      expect(() => liquid.parseAndRenderSync('{{obj | flatten_keys}}', { obj: { aaaa: { bbbb: 1 } } })).toThrow(/memory alloc limit exceeded/)
+    })
+  })
   describe('jsonify', function () {
     it('should stringify string', async () => expect(await liquid.parseAndRender('{{"foo" | jsonify}}')).toBe('"foo"'))
   })

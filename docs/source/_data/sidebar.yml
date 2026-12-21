@@ -54,6 +54,7 @@ filters:
   find_index: find_index.html
   find_index_exp: find_index_exp.html
   first: first.html
+  flatten_keys: flatten_keys.html
   floor: floor.html
   group_by: group_by.html
   group_by_exp: group_by_exp.html
