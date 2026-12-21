@@ -61,18 +61,31 @@ function flatten_keys (this: FilterImpl, value: any) {
   const memoryLimit = this.context.memoryLimit
   const result: Record<string, any> = {}
   const ancestors: object[] = [value]
-  const visit = (node: Record<string, any>, prefix?: string) => {
-    for (const [key, child] of Object.entries(node)) {
+  const visit = (node: Record<string, any>, prefix?: string): number => {
+    const keys = Object.keys(node)
+    let written = 0
+    for (const key of keys) {
+      const child = node[key]
       const path = prefix === undefined ? key : `${prefix}.${key}`
       memoryLimit.use(path.length)
-      if (isPlainObject(child) && Object.keys(child).length > 0 && !ancestors.includes(child)) {
+      let count = 0
+      if (isPlainObject(child) && !ancestors.includes(child)) {
         ancestors.push(child)
-        visit(child, path)
+        count = visit(child, path)
         ancestors.pop()
-      } else {
-        Object.defineProperty(result, path, { value: child, enumerable: true, writable: true, configurable: true })
       }
+      if (count === 0) {
+        if (path === '__proto__') {
+          // assigning to `__proto__` would replace the prototype instead of adding a key
+          Object.defineProperty(result, path, { value: child, enumerable: true, writable: true, configurable: true })
+        } else {
+          result[path] = child
+        }
+        count = 1
+      }
+      written += count
     }
+    return written
   }
   visit(value)
   return result
