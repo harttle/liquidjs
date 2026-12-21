@@ -301,6 +301,12 @@ describe('tags/for', function () {
       return expect(liquid.parseAndRender(src, scope))
         .resolves.toBe('2 2 ')
     })
+    it('should not limit the loop for a nil limit', async function () {
+      const src = '{%for i in (1..3) limit:nil%}{{i}}{%endfor%}-{%for i in (1..3) offset:1 limit:max%}{{i}}{%endfor%}'
+      const html = await liquid.parseAndRender(src, { max: null })
+      return expect(html).toBe('123-23')
+    })
+
     it('should loop nothing for a negative limit', async function () {
       const src = '{%for i in (0..5) limit:-1%}{{i}}{%endfor%}-{%for i in (0..5) offset:1 limit:-1%}{{i}}{%endfor%}'
       const html = await liquid.parseAndRender(src, scope)
@@ -376,6 +382,11 @@ describe('tags/for', function () {
       const src = '{%for i in (0..3) offset:-2 limit:3%}{{i}}{%endfor%}-{%for i in (0..5) offset:-2 limit:-1%}{{i}}{%endfor%}'
       const html = await liquid.parseAndRender(src, scope)
       return expect(html).toBe('0-')
+    })
+    it('should continue from a string offset', async function () {
+      const src = '{%for i in arr offset:"1" limit:1%}{{i}}{%endfor%}-{%for i in arr offset:continue%}{{i}}{%endfor%}'
+      const html = await liquid.parseAndRender(src, { arr: [1, 2, 3, 4, 5] })
+      return expect(html).toBe('2-345')
     })
     it('should continue from a negative offset', async function () {
       const src = '{%for i in (0..3) offset:-2%}a{{i}}{%endfor%}{%for i in (0..3) offset:continue%}b{{i}}{%endfor%}'
