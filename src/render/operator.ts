@@ -1,8 +1,9 @@
 import { isComparable } from '../drop/comparable'
+import { Drop } from '../drop/drop'
 import { Context } from '../context'
 import { toValue } from '../util'
 import { isFalsy, isTruthy } from '../render/boolean'
-import { isArray, isFunction } from '../util/underscore'
+import { hasOwnProperty, isArray, isFunction, isObject, isString } from '../util/underscore'
 
 /**
  * A handler may return a `boolean` (legacy interface), a `Promise`, or a generator
@@ -43,6 +44,10 @@ export const defaultOperators: Operators = {
     l = yield toValue(l)
     if (isArray(l)) return yield arrayIncludes(l, r)
     if (isFunction(l?.indexOf)) return l.indexOf(yield toValue(r)) > -1
+    if (isObject(l) && !(l instanceof Drop)) {
+      const key = yield toValue(r)
+      return isString(key) && hasOwnProperty.call(l, key)
+    }
     return false
   },
   'not': function * (v: any, ctx: Context): OperatorGenerator { return isFalsy(yield toValue(v), ctx) },
