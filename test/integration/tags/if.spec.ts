@@ -153,6 +153,18 @@ describe('tags/if', function () {
       const html = await liquid.parseAndRender(src, scope)
       return expect(html).toBe('no')
     })
+
+    it.each(['<', '>', '<=', '>='])('should evaluate false for a null variable with %s', async function (op) {
+      const src = `{% if v ${op} 10 or v ${op} -10 or 10 ${op} v or -10 ${op} v or v ${op} v %}yes{% else %}no{% endif %}`
+      expect(await liquid.parseAndRender(src, { v: null })).toBe('no')
+      expect(await liquid.parseAndRender(src, { v: undefined })).toBe('no')
+    })
+
+    it('should treat a null variable and a missing variable as equal', async function () {
+      const src = '{% if v == missing %}yes{% else %}no{% endif %}{% if v != missing %}yes{% else %}no{% endif %}'
+      const html = await liquid.parseAndRender(src, { v: null })
+      return expect(html).toBe('yesno')
+    })
   })
   it('should support sync', function () {
     const src = '{%if true%}true{%else%}false{%endif%}'

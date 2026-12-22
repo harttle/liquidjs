@@ -2,7 +2,7 @@ import { isComparable } from '../drop/comparable'
 import { Context } from '../context'
 import { toValue } from '../util'
 import { isFalsy, isTruthy } from '../render/boolean'
-import { isArray, isFunction } from '../util/underscore'
+import { isArray, isFunction, isNil } from '../util/underscore'
 
 /**
  * A handler may return a `boolean` (legacy interface), a `Promise`, or a generator
@@ -22,22 +22,30 @@ export const defaultOperators: Operators = {
   '>': function * (l: any, r: any): OperatorGenerator {
     if (isComparable(l)) return yield l.gt(r)
     if (isComparable(r)) return yield r.lt(l)
-    return (yield toValue(l)) > (yield toValue(r))
+    l = yield toValue(l)
+    r = yield toValue(r)
+    return !isNil(l) && !isNil(r) && l > r
   },
   '<': function * (l: any, r: any): OperatorGenerator {
     if (isComparable(l)) return yield l.lt(r)
     if (isComparable(r)) return yield r.gt(l)
-    return (yield toValue(l)) < (yield toValue(r))
+    l = yield toValue(l)
+    r = yield toValue(r)
+    return !isNil(l) && !isNil(r) && l < r
   },
   '>=': function * (l: any, r: any): OperatorGenerator {
     if (isComparable(l)) return yield l.geq(r)
     if (isComparable(r)) return yield r.leq(l)
-    return (yield toValue(l)) >= (yield toValue(r))
+    l = yield toValue(l)
+    r = yield toValue(r)
+    return !isNil(l) && !isNil(r) && l >= r
   },
   '<=': function * (l: any, r: any): OperatorGenerator {
     if (isComparable(l)) return yield l.leq(r)
     if (isComparable(r)) return yield r.geq(l)
-    return (yield toValue(l)) <= (yield toValue(r))
+    l = yield toValue(l)
+    r = yield toValue(r)
+    return !isNil(l) && !isNil(r) && l <= r
   },
   'contains': function * (l: any, r: any): OperatorGenerator {
     l = yield toValue(l)
@@ -58,7 +66,7 @@ export function * equals (lhs: any, rhs: any): Generator<unknown, boolean, any> 
   if (isArray(lhs)) {
     return isArray(rhs) && (yield arrayEquals(lhs, rhs))
   }
-  return lhs === rhs
+  return lhs === rhs || (isNil(lhs) && isNil(rhs))
 }
 
 function * arrayEquals (lhs: any[], rhs: any[]): Generator<unknown, boolean, any> {
