@@ -9,7 +9,7 @@ To keep source code neat and indented, we're adding spaces to our templates. Liq
 By default, all tags and output markups lines will generate a NL (`\n`), and whitespaces if there's any indentation. For example:
 
 ```liquid
-{%  author = "harttle" %}
+{% assign author = "harttle" %}
 {{ author }}
 ```
 

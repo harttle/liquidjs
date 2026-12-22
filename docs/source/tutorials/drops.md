@@ -105,12 +105,14 @@ const context = {
     firstName: "Jun",
     lastName: "Yang",
     name: "Jun Yang",
-    toLiquid: () => ({
-      firstName: this.firstName,
-      lastName: this.lastName,
-      // use a different `name`
-      name: "Yang, Jun"
-    })
+    toLiquid: function () {
+      return {
+        firstName: this.firstName,
+        lastName: this.lastName,
+        // use a different `name`
+        name: "Yang, Jun"
+      }
+    }
   }
 }
 
@@ -167,7 +169,7 @@ Useful to check whether a string variable is `false`, `null`, `undefined`, an em
 ```liquid
 {% unless author == blank %}
     {{author}}
-{% endif %}
+{% endunless %}
 ```
 
 ### empty
