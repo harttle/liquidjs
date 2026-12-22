@@ -35,7 +35,7 @@ engine.registerTag('upper', class UpperTag extends Tag {
         this.hash = new Hash(tagToken.args)
     }
     * render(ctx: Context) {
-        const hash = yield this.hash.render();
+        const hash = yield this.hash.render(ctx);
         return hash.name.toUpperCase() // 'ALICE'
     }
 });
