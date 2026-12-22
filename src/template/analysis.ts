@@ -1,6 +1,8 @@
 import { Argument, Template, Value } from '.'
-import { isKeyValuePair } from '../parser/filter-arg'
-import { PropertyAccessToken, ValueToken } from '../tokens'
+import { FilterArg, isKeyValuePair } from '../parser/filter-arg'
+import { Tokenizer } from '../parser/tokenizer'
+import { FilteredValueToken, PropertyAccessToken, QuotedToken, ValueToken } from '../tokens'
+import type { NormalizedFullOptions } from '../liquid-options'
 import {
   isFilteredValueToken,
   isNumberToken,
@@ -136,6 +138,12 @@ export const defaultStaticAnalysisOptions: StaticAnalysisOptions = {
   partials: true
 }
 
+/** A variable, and the names that are local to the filter expression it appears in. */
+interface ScopedVariable {
+  variable: Variable;
+  locals: string[];
+}
+
 function * _analyze (templates: Template[], partials: boolean, sync: boolean): Generator<unknown, StaticAnalysis> {
   const variables = new VariableMap()
   const globals = new VariableMap()
@@ -145,6 +153,12 @@ function * _analyze (templates: Template[], partials: boolean, sync: boolean): G
 
   // Names of partial templates that we've already analyzed.
   const seen: Set<string | undefined> = new Set()
+
+  function updateScopedVariables ({ variable, locals }: ScopedVariable, scope: DummyScope) {
+    scope.push(new Set(locals))
+    updateVariables(variable, scope)
+    scope.pop()
+  }
 
   function updateVariables (variable: Variable, scope: DummyScope) {
     variables.push(variable)
@@ -174,8 +188,8 @@ function * _analyze (templates: Template[], partials: boolean, sync: boolean): G
   function * visit (template: Template, scope: DummyScope): Generator<unknown, void> {
     if (template.arguments) {
       for (const arg of template.arguments()) {
-        for (const variable of extractVariables(arg)) {
-          updateVariables(variable, scope)
+        for (const scoped of extractVariables(arg)) {
+          updateScopedVariables(scoped, scope)
         }
       }
     }
@@ -216,7 +230,7 @@ function * _analyze (templates: Template[], partials: boolean, sync: boolean): G
             partialScopeNames.add(alias)
             const variables = Array.from(extractVariables(argument))
             if (variables.length) {
-              partialScope.setAlias(alias, variables[0].segments)
+              partialScope.setAlias(alias, variables[0].variable.segments)
             }
           }
         }
@@ -328,7 +342,8 @@ class DummyScope {
   }
 
   private getAlias (name: string): VariableSegments | undefined {
-    for (const scope of this.stack) {
+    for (let i = this.stack.length - 1; i >= 0; i--) {
+      const scope = this.stack[i]
       if (scope.aliases.has(name)) {
         return scope.aliases.get(name)
       }
@@ -342,58 +357,83 @@ class DummyScope {
   }
 }
 
-function * extractVariables (value: Argument): Generator<Variable> {
+// Filters with arguments `(itemName, expression)`.
+const EXPRESSION_FILTERS = new Set(['where_exp', 'reject_exp', 'group_by_exp', 'has_exp', 'find_exp', 'find_index_exp'])
+
+function * extractVariables (value: Argument): Generator<ScopedVariable> {
   if (isValueToken(value)) {
     yield * extractValueTokenVariables(value)
   } else if (value instanceof Value) {
-    yield * extractFilteredValueVariables(value)
+    yield * extractFilteredValueVariables(value, value.options)
   }
 }
 
-function * extractFilteredValueVariables (value: Value): Generator<Variable> {
+function * extractFilteredValueVariables (value: Pick<Value, 'initial' | 'filters'> | FilteredValueToken, options?: NormalizedFullOptions): Generator<ScopedVariable> {
   for (const token of value.initial.postfix) {
     if (isValueToken(token)) {
-      yield * extractValueTokenVariables(token)
+      yield * extractValueTokenVariables(token, options)
     }
   }
 
   for (const filter of value.filters) {
     for (const arg of filter.args) {
       if (isKeyValuePair(arg) && arg[1]) {
-        yield * extractValueTokenVariables(arg[1])
+        yield * extractValueTokenVariables(arg[1], options)
       } else if (isValueToken(arg)) {
-        yield * extractValueTokenVariables(arg)
+        yield * extractValueTokenVariables(arg, options)
       }
+    }
+
+    if (EXPRESSION_FILTERS.has(filter.name)) {
+      yield * extractExpressionVariables(filter.args, options)
     }
   }
 }
 
-function * extractValueTokenVariables (token: ValueToken): Generator<Variable> {
+/** Variables referenced by a string literal expression, like the one passed to `where_exp`. */
+function * extractExpressionVariables ([itemName, expression]: FilterArg[], options?: NormalizedFullOptions): Generator<ScopedVariable> {
+  if (!isQuotedArg(itemName) || !isQuotedArg(expression)) return
+
+  // Tokenize in place to keep locations, unless escapes make the source differ from the expression.
+  const { input, begin, end, file, content } = expression
+  const inPlace = input.slice(begin + 1, end - 1) === content
+  const tokenizer = new Tokenizer(
+    inPlace ? input : content,
+    options?.operators,
+    file,
+    inPlace ? [begin + 1, end - 1] : undefined,
+    options?.groupedExpressions ?? true
+  )
+
+  let token: FilteredValueToken
+  try {
+    token = tokenizer.readFilteredValue()
+  } catch (e) {
+    // Invalid expressions are reported when rendering, not by static analysis.
+    return
+  }
+
+  for (const { variable, locals } of extractFilteredValueVariables(token, options)) {
+    const [row, col] = expression.getPosition()
+    yield {
+      variable: inPlace ? variable : new Variable(variable.segments, { row, col, file }),
+      locals: [itemName.content, ...locals]
+    }
+  }
+}
+
+function isQuotedArg (arg: FilterArg | undefined): arg is QuotedToken {
+  return !!arg && !isKeyValuePair(arg) && isQuotedToken(arg)
+}
+
+function * extractValueTokenVariables (token: ValueToken, options?: NormalizedFullOptions): Generator<ScopedVariable> {
   if (isRangeToken(token)) {
-    yield * extractValueTokenVariables(token.lhs)
-    yield * extractValueTokenVariables(token.rhs)
+    yield * extractValueTokenVariables(token.lhs, options)
+    yield * extractValueTokenVariables(token.rhs, options)
   } else if (isFilteredValueToken(token)) {
-    yield * extractGroupedExpressionTokenVariables(token)
+    yield * extractFilteredValueVariables(token, options)
   } else if (isPropertyAccessToken(token)) {
-    yield extractPropertyAccessVariable(token)
-  }
-}
-
-function * extractGroupedExpressionTokenVariables (token: ValueToken): Generator<Variable> {
-  if (!isFilteredValueToken(token)) return
-
-  for (const t of token.initial.postfix) {
-    if (isValueToken(t)) yield * extractValueTokenVariables(t)
-  }
-
-  for (const filter of token.filters) {
-    for (const arg of filter.args) {
-      if (isKeyValuePair(arg) && arg[1]) {
-        yield * extractValueTokenVariables(arg[1])
-      } else if (isValueToken(arg)) {
-        yield * extractValueTokenVariables(arg)
-      }
-    }
+    yield { variable: extractPropertyAccessVariable(token), locals: [] }
   }
 }
 
