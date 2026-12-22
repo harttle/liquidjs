@@ -57,6 +57,22 @@ describe('filters/object', function () {
     })
   })
   describe('to_integer', function () {
+    it.each([
+      [12.75, '12'],
+      [-12.75, '-12'],
+      ['12.75', '12'],
+      ['-12.75', '-12'],
+      ['  +12px', '12'],
+      ['1e3', '1'],
+      ['1_234', '1234'],
+      ['12__34', '12'],
+      ['abc', '0'],
+      [true, '1'],
+      [false, '0'],
+      [null, '0']
+    ])('converts %p to an integer', (value, expected) => {
+      expect(liquid.parseAndRenderSync('{{ value | to_integer | json }}', { value })).toBe(expected)
+    })
     it('should stringify string', () => expect(liquid.parseAndRenderSync('{{ "123" | to_integer | json }}')).toBe('123'))
   })
 })
