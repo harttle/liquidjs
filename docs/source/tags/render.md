@@ -89,7 +89,7 @@ A partial template can be rendered once for each value of an enumerable by using
 {% render 'variant' for variants as variant %}
 ```
 
-In the example above, the partial template will be rendered once for each `variant` of the `product`, and the `variant` variable will hold a product's variant object within the snippet.
+In the example above, the partial template will be rendered once for each `variant` of the `product`, and the `variant` variable will hold a product's variant object within the snippet. Each `variant` is rendered in its own scope, so variables set for one aren't visible to the next.
 
 {% note tip The forloop object %} When using the for parameter, the <a href="./for.html#forloop">forloop</a> object is accessible within the snippet.{% endnote %}
 
