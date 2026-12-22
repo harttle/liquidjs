@@ -166,11 +166,13 @@ export function readJSProperty (obj: Scope, key: PropertyKey, ownPropertyOnly: b
 }
 
 function readFirst (obj: Scope, ownPropertyOnly: boolean) {
-  if (isArray(obj) || isString(obj)) return readArrayElement(obj as any, 0, ownPropertyOnly)
+  if (isString(obj)) return (obj as string).charAt(0)
+  if (isArray(obj)) return readArrayElement(obj, 0, ownPropertyOnly)
   return readJSProperty(obj, 'first', ownPropertyOnly)
 }
 
 function readLast (obj: Scope, ownPropertyOnly: boolean) {
-  if (isArray(obj) || isString(obj)) return readArrayElement(obj as any, -1, ownPropertyOnly)
+  if (isString(obj)) return (obj as string).charAt((obj as string).length - 1)
+  if (isArray(obj)) return readArrayElement(obj, -1, ownPropertyOnly)
   return readJSProperty(obj, 'last', ownPropertyOnly)
 }
