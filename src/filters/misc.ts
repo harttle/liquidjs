@@ -1,5 +1,5 @@
 import { isFalsy } from '../render/boolean'
-import { identify, isArray, isString, toValue } from '../util/underscore'
+import { identify, isArray, isString, toNumber, toValue } from '../util/underscore'
 import { FilterImpl } from '../template'
 
 function chargeJsonReplacerValue (memoryLimit: { use(count: number): void }, val: unknown) {
@@ -50,7 +50,12 @@ function inspect (this: FilterImpl, value: any, space = 0) {
 }
 
 function to_integer (value: any) {
-  return Number(value)
+  value = toValue(value)
+  if (isString(value)) {
+    const integer = value.match(/^\s*[+-]?\d(?:_?\d)*/)?.[0]
+    return integer ? Number(integer.replace(/_/g, '')) : 0
+  }
+  return Math.trunc(toNumber(value))
 }
 
 const raw = {
