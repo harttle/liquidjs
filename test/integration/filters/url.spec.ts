@@ -56,6 +56,14 @@ describe('filters/url', () => {
       const html = liquid.parseAndRenderSync('{{ reserved | uri_escape }}', { reserved })
       expect(html).toEqual(reserved)
     })
+    it('should not escape existing percent escapes', () => {
+      expect(liquid.parseAndRenderSync('{{ "https://example.com/a%20b" | uri_escape }}')).toEqual('https://example.com/a%20b')
+      expect(liquid.parseAndRenderSync('{{ "50%25 off" | uri_escape }}')).toEqual('50%25%20off')
+    })
+    it('should escape % not followed by two hex digits', () => {
+      const html = liquid.parseAndRenderSync('{{ "100% %2 %zz" | uri_escape }}')
+      expect(html).toEqual('100%25%20%252%20%25zz')
+    })
   })
 
   describe('slugify', () => {
