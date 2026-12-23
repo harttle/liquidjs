@@ -12,6 +12,9 @@ export class Tokenizer {
   N: number
   public groupedExpressions: boolean
   private rawBeginAt = -1
+  private rawName = 'raw'
+  private rawDoc = false
+  private commentDepth = 0
   private opTrie: Trie<OperatorHandler>
   private literalTrie: Trie<LiteralValue>
 
@@ -119,7 +122,8 @@ export class Tokenizer {
     return [key.getText(), value]
   }
 
-  readTopLevelTokens (options: NormalizedFullOptions = defaultOptions): TopLevelToken[] {
+  readTopLevelTokens (options: NormalizedFullOptions = defaultOptions, rawDoc = false): TopLevelToken[] {
+    this.rawDoc = rawDoc
     const tokens: TopLevelToken[] = []
     while (this.p < this.N) {
       const token = this.readTopLevelToken(options)
@@ -153,7 +157,12 @@ export class Tokenizer {
       throw this.error(`tag ${this.snapshot(begin)} not closed`, begin)
     }
     const token = new TagToken(input, begin, this.p, options, file)
-    if (token.name === 'raw') this.rawBeginAt = begin
+    if (token.name === 'comment') this.commentDepth++
+    else if (token.name === 'endcomment') this.commentDepth--
+    else if (token.name === 'raw' || (token.name === 'doc' && this.rawDoc && !this.commentDepth)) {
+      this.rawBeginAt = begin
+      this.rawName = token.name
+    }
     return token
   }
 
@@ -186,8 +195,14 @@ export class Tokenizer {
     let leftPos = this.readTo(tagDelimiterLeft) - tagDelimiterLeft.length
     while (this.p < this.N) {
       if (this.peek() === '-') this.p++
-      if (this.readIdentifier().getText().replace(/-$/, '') !== 'endraw') {
+      const name = this.readIdentifier().getText().replace(/-$/, '')
+      if (name !== `end${this.rawName}`) {
+        const tagBegin = leftPos
         leftPos = this.readTo(tagDelimiterLeft) - tagDelimiterLeft.length
+        if (name === 'doc' && this.rawName === 'doc') {
+          const isTag = this.input.slice(tagBegin, this.p).includes(tagDelimiterRight)
+          this.assert(!isTag, 'nested doc tags are not allowed', tagBegin)
+        }
         continue
       }
       while (this.p <= this.N) {
@@ -205,7 +220,7 @@ export class Tokenizer {
         this.p++
       }
     }
-    throw this.error(`raw ${this.snapshot(this.rawBeginAt)} not closed`, begin)
+    throw this.error(`${this.rawName} ${this.snapshot(this.rawBeginAt)} not closed`, begin)
   }
 
   readLiquidTagTokens (options: NormalizedFullOptions = defaultOptions): LiquidTagToken[] {
