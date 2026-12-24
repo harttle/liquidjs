@@ -1,4 +1,4 @@
-import { toArray, argumentsToValue, toValue, stringify, caseInsensitiveCompare, orderedCompare, isArray, isNil, isArrayLike, isNumber, readArrayElement, readSize, toEnumerable, advanceCodePoints, codePointLength } from '../util'
+import { toArray, argumentsToValue, toValue, stringify, caseInsensitiveCompare, orderedCompare, isArray, isNil, isString, isArrayLike, isNumber, readArrayElement, readSize, toEnumerable, advanceCodePoints, codePointLength } from '../util'
 import { arrayIncludes, equals, evalToken, isTruthy } from '../render'
 import { Value, FilterImpl } from '../template'
 import { Tokenizer } from '../parser'
@@ -14,9 +14,11 @@ export const join = argumentsToValue(function (this: FilterImpl, v: any[], arg: 
   return Array.prototype.join.call(array, sep)
 })
 export const last = argumentsToValue(function (this: FilterImpl, v: any) {
+  if (isString(v)) return slice.call(this, v, -1)
   return isArrayLike(v) ? readArrayElement(v, -1, this.context.ownPropertyOnly) : ''
 })
 export const first = argumentsToValue(function (this: FilterImpl, v: any) {
+  if (isString(v)) return slice.call(this, v, 0)
   return isArrayLike(v) ? readArrayElement(v, 0, this.context.ownPropertyOnly) : ''
 })
 export const reverse = argumentsToValue(function (this: FilterImpl, v: any[]) {

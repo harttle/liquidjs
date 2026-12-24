@@ -280,6 +280,7 @@ describe('filters/array', function () {
     it('should return empty for undefined', () => test('{{foo | first}}', ''))
     it('should return empty for false', () => test('{{false | first}}', ''))
     it('should work for string', () => test('{{ "foo" | first }}', 'f'))
+    it('should not split a surrogate pair', () => test('{{ "😀b" | first }}', '😀'))
   })
   describe('last', function () {
     it('should support last', () => test(
@@ -291,6 +292,7 @@ describe('filters/array', function () {
     it('should return empty for undefined', () => test('{{foo | last}}', ''))
     it('should return empty for false', () => test('{{false | last}}', ''))
     it('should work for string', () => test('{{ "foo" | last }}', {}, 'o'))
+    it('should not split a surrogate pair', () => test('{{ "a😀" | last }}', '😀'))
   })
   describe('slice', function () {
     it('should slice first char by 0', () => test('{{ "Liquid" | slice: 0 }}', 'L'))
