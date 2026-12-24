@@ -14,11 +14,11 @@ export const join = argumentsToValue(function (this: FilterImpl, v: any[], arg: 
   return Array.prototype.join.call(array, sep)
 })
 export const last = argumentsToValue(function (this: FilterImpl, v: any) {
-  if (isString(v)) return slice.call(this, v, -1)
+  if (isString(v)) return v.slice(v.codePointAt(v.length - 2)! > 0xFFFF ? -2 : -1)
   return isArrayLike(v) ? readArrayElement(v, -1, this.context.ownPropertyOnly) : ''
 })
 export const first = argumentsToValue(function (this: FilterImpl, v: any) {
-  if (isString(v)) return slice.call(this, v, 0)
+  if (isString(v)) return v.slice(0, advanceCodePoints(v, 0, 1))
   return isArrayLike(v) ? readArrayElement(v, 0, this.context.ownPropertyOnly) : ''
 })
 export const reverse = argumentsToValue(function (this: FilterImpl, v: any[]) {
