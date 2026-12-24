@@ -89,6 +89,14 @@ describe('DoS related', function () {
       const liquid = new Liquid({ memoryLimit: 100 })
       await expect(liquid.parseAndRender('{{ array | sample: 1 | size }}', { array })).rejects.toThrow('memory alloc limit exceeded')
     })
+    it('should charge every nested array read by sum', () => {
+      let array: unknown[] = [{ n: 1 }]
+      for (let i = 0; i < 9; i++) array = [array, array]
+      const liquid = new Liquid({ memoryLimit: 2000 })
+      expect(liquid.parseAndRenderSync('{{ array | sum: "n" }}', { array })).toBe('512')
+      expect(() => liquid.parseAndRenderSync('{{ array | sum: "n" }}', { array: [array, array] }))
+        .toThrow('memory alloc limit exceeded')
+    })
     it('should charge join by produced output size, not element count', () => {
       const array = ['a'.repeat(100), 'b'.repeat(100)]
       const liquid = new Liquid({ memoryLimit: 100 })
