@@ -7,6 +7,7 @@ import { LiquidCache } from '../cache'
 import { FS, Loader, LookupType } from '../fs'
 import { LiquidError, LiquidErrors } from '../util/error'
 import type { Liquid } from '../liquid'
+import type DocTag from '../tags/doc'
 
 export class Parser {
   public parseFile: (file: string, sync?: boolean, type?: LookupType, currentFile?: string) => Generator<unknown, Template[], Template[] | string>
@@ -34,7 +35,8 @@ export class Parser {
     html = String(html)
     this.parseLimit.use(html.length)
     const tokenizer = new Tokenizer(html, this.liquid.options.operators, filepath, undefined, this.liquid.options.groupedExpressions)
-    const tokens = tokenizer.readTopLevelTokens(this.liquid.options)
+    const docTag = this.liquid.tags.doc as typeof DocTag | undefined
+    const tokens = tokenizer.readTopLevelTokens(this.liquid.options, docTag?.raw)
     return this.parseTokens(tokens)
   }
   public parseTokens (tokens: TopLevelToken[]) {
