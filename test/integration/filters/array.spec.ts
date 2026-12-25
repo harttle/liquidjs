@@ -748,17 +748,25 @@ describe('filters/array', function () {
         items: [
           { graduation_year: 2003, name: 'Jay' },
           { graduation_year: 2003, name: 'John' }
-        ]
+        ],
+        size: 2
       }, {
         name: 2004,
         items: [
           { graduation_year: 2004, name: 'Jack' }
-        ]
+        ],
+        size: 1
       }]
       return test(
         `{{ members | group_by: "graduation_year" | json}}`,
         { members },
         JSON.stringify(expected))
+    })
+    it('should support size of each group', function () {
+      return test(
+        '{% assign groups = members | group_by: "graduation_year" %}{% for group in groups %}{{ group.name }}({{ group.size }}) {% endfor %}',
+        { members },
+        '2003(2) 2004(1) ')
     })
   })
   describe('group_by_exp', function () {
@@ -779,12 +787,14 @@ describe('filters/array', function () {
         items: [
           { graduation_year: 2013, name: 'Jay' },
           { graduation_year: 2014, name: 'John' }
-        ]
+        ],
+        size: 2
       }, {
         name: '200',
         items: [
           { graduation_year: 2009, name: 'Jack' }
-        ]
+        ],
+        size: 1
       }]
       return test(
         `{{ members | group_by_exp: "item", "item.graduation_year | truncate: 3, ''" | json}}`,
@@ -796,23 +806,32 @@ describe('filters/array', function () {
         name: 3,
         items: [
           ['JavaScript', ['page1', 'page2', 'page3']]
-        ]
+        ],
+        size: 1
       }, {
         name: 2,
         items: [
           ['PHP', ['page0', 'page2']],
           ['CSharp', ['page2', 'page4']]
-        ]
+        ],
+        size: 2
       }, {
         name: 1,
         items: [
           ['CPP', ['page0']]
-        ]
+        ],
+        size: 1
       }]
       return test(
         `{{ postsByTags | group_by_exp: "tag", "tag[1].size" | sort: 'name' | reverse | json}}`,
         { postsByTags },
         JSON.stringify(expected))
+    })
+    it('should support size of each group', function () {
+      return test(
+        '{% assign groups = members | group_by_exp: "item", "item.graduation_year | divided_by: 10 | floor" %}{% for group in groups %}{{ group.name }}({{ group.size }}) {% endfor %}',
+        { members },
+        '201(2) 200(1) ')
     })
   })
   describe('has', function () {
