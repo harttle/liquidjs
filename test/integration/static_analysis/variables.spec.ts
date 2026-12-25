@@ -1016,6 +1016,73 @@ describe('Variable analysis', () => {
     })
   })
 
+  it('should resolve layout templates from options.layouts instead of options.partials', async () => {
+    const files: Record<string, string> = {
+      '/layouts/base.html': '{{ from_layout }}{% block %}{% endblock %}',
+      '/layouts/only.html': '{{ only_layout }}{% block %}{% endblock %}',
+      '/partials/base.html': '{{ from_partial }}'
+    }
+    const engine = new Liquid({
+      root: '/root',
+      partials: '/partials',
+      layouts: '/layouts',
+      relativeReference: false,
+      fs: {
+        existsSync: (filepath: string) => filepath in files,
+        exists: async (filepath: string) => filepath in files,
+        readFileSync: (filepath: string) => files[filepath],
+        readFile: async (filepath: string) => files[filepath],
+        resolve: (dir: string, file: string, ext: string) => `${dir}/${file}${ext}`
+      }
+    })
+
+    const template = engine.parse('{% layout "base.html" %}{% block %}{{ from_child }}{% endblock %}')
+    const expected = {
+      variables: {
+        from_child: [new Variable(['from_child'], { row: 1, col: 39, file: undefined })],
+        from_layout: [new Variable(['from_layout'], { row: 1, col: 4, file: '/layouts/base.html' })]
+      },
+      globals: {
+        from_child: [new Variable(['from_child'], { row: 1, col: 39, file: undefined })],
+        from_layout: [new Variable(['from_layout'], { row: 1, col: 4, file: '/layouts/base.html' })]
+      },
+      locals: { }
+    }
+    expect(analyzeSync(template)).toStrictEqual(expected)
+    await expect(analyze(template)).resolves.toStrictEqual(expected)
+
+    const onlyLayoutTemplate = engine.parse('{% layout "only.html" %}')
+    expect(await engine.variables(onlyLayoutTemplate)).toStrictEqual(['only_layout'])
+  })
+
+  it('should load layout templates asynchronously in analyze()', async () => {
+    const files: Record<string, string> = {
+      '/layouts/base.html': '{{ x }}{% block %}{% endblock %}'
+    }
+    const engine = new Liquid({
+      layouts: '/layouts',
+      relativeReference: false,
+      fs: {
+        exists: async (filepath: string) => filepath in files,
+        existsSync: () => { throw new Error('existsSync should not be called') },
+        readFile: async (filepath: string) => files[filepath],
+        readFileSync: () => { throw new Error('readFileSync should not be called') },
+        resolve: (dir: string, file: string, ext: string) => `${dir}/${file}${ext}`
+      }
+    })
+
+    const template = engine.parse('{% layout "base.html" %}{% block %}{{ z }}{% endblock %}')
+    const analysis = await analyze(template)
+
+    const x = [new Variable(['x'], { row: 1, col: 4, file: '/layouts/base.html' })]
+    const z = [new Variable(['z'], { row: 1, col: 39, file: undefined })]
+    expect(analysis).toStrictEqual({
+      variables: { x, z },
+      globals: { x, z },
+      locals: { }
+    })
+  })
+
   it('should load child templates asynchronously', () => {
     const source = [
       '{% if a %}',
