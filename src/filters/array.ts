@@ -193,7 +193,7 @@ export function * group_by<T extends object> (this: FilterImpl, arr: T[], proper
     if (!map.has(key)) map.set(key, [])
     map.get(key).push(item)
   }
-  return [...map.entries()].map(([name, items]) => ({ name, items }))
+  return [...map.entries()].map(([name, items]) => ({ name, items, size: items.length }))
 }
 
 export function * group_by_exp<T extends object> (this: FilterImpl, arr: T[], itemName: string, exp: string): IterableIterator<unknown> {
@@ -208,7 +208,7 @@ export function * group_by_exp<T extends object> (this: FilterImpl, arr: T[], it
     if (!map.has(key)) map.set(key, [])
     map.get(key).push(item)
   }
-  return [...map.entries()].map(([name, items]) => ({ name, items }))
+  return [...map.entries()].map(([name, items]) => ({ name, items, size: items.length }))
 }
 
 function * search<T extends object> (this: FilterImpl, arr: T[], property: string, expected: string): IterableIterator<unknown> {
