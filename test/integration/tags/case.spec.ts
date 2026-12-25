@@ -67,6 +67,11 @@ describe('tags/case', function () {
     const html = await liquid.parseAndRender(src)
     return expect(html).toBe('foo')
   })
+  it.each(['1, 1', '1 or 1'])('should render once per matching value in %s', async function (values) {
+    const src = `{% case 1 %}{% when ${values} %}A{% endcase %}`
+    const html = await liquid.parseAndRender(src)
+    return expect(html).toBe('AA')
+  })
   it('should render multiple matching branches', async function () {
     const src = '{% case "b" %}' +
             '{% when "a", "b" %}first' +
