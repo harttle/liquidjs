@@ -93,5 +93,13 @@ describe('filters/html', function () {
       expect(liquid.parseAndRenderSync('{{ "a<" | strip_html }}')).toBe('a<')
       expect(liquid.parseAndRenderSync('{{ "hello<world<again" | strip_html }}')).toBe('hello<world<again')
     })
+    it('should strip uppercase and mixed-case script and style blocks', function () {
+      expect(liquid.parseAndRenderSync('{{ "<SCRIPT>alert(1)</SCRIPT>hello" | strip_html }}')).toBe('hello')
+      expect(liquid.parseAndRenderSync('{{ "<Script type=\\"text/javascript\\">foo()</script>bar" | strip_html }}')).toBe('bar')
+      expect(liquid.parseAndRenderSync('{{ "<STYLE>body { color: red; }</STYLE>hello" | strip_html }}')).toBe('hello')
+      expect(liquid.parseAndRenderSync('{{ "<Style>a{}</STYLE>ok" | strip_html }}')).toBe('ok')
+      expect(liquid.parseAndRenderSync('{{ "İ<SCRIPT>alert(1)</SCRIPT>İ" | strip_html }}')).toBe('İİ')
+      expect(liquid.parseAndRenderSync('{{ "<SCRIPT>foo" | strip_html }}')).toBe('foo')
+    })
   })
 })
