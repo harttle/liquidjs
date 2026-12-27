@@ -171,6 +171,15 @@ describe('filters/date', function () {
       it.each(instants)('should render %s as the same wall-clock time under a timezone argument', function (iso) {
         return test('{{ "' + iso + 'Z" | date: "%Y-%m-%dT%H:%M:%S", 0 }}', iso)
       })
+      // hours away from the America/New_York transitions, which lie between the UTC and target wall-clock times
+      it.each([
+        ['2021-03-14T04:00:00', 'America/New_York', '2021-03-13T23:00:00 -0500'],
+        ['2021-03-13T22:00:00', 'Asia/Tokyo', '2021-03-14T07:00:00 +0900'],
+        ['2021-11-07T03:00:00', 'America/New_York', '2021-11-06T23:00:00 -0400'],
+        ['2021-11-06T22:00:00', 'Asia/Tokyo', '2021-11-07T07:00:00 +0900']
+      ])('should render %s in %s', function (iso, timezone, expected) {
+        return test('{{ "' + iso + 'Z" | date: "%Y-%m-%dT%H:%M:%S %z", "' + timezone + '" }}', expected)
+      })
     })
     it('should offset date literal with timezone 00:00 specified', function () {
       return test('{{ "1990-12-31T23:00:00+00:00" | date: "%Y-%m-%dT%H:%M:%S"}}', '1990-12-31T17:00:00', undefined, opts)

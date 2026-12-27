@@ -191,8 +191,8 @@ export class LiquidDate {
     const localDateString = formatInTimezone(date, timezoneName)
     const utcDateString = formatInTimezone(date, 'UTC')
 
-    const localDate = new Date(localDateString)
-    const utcDate = new Date(utcDateString)
+    const localDate = new Date(`${localDateString} UTC`)
+    const utcDate = new Date(`${utcDateString} UTC`)
     return (+utcDate - +localDate) / (60 * 1000)
   }
 }
