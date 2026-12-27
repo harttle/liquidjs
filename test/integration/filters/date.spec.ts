@@ -108,6 +108,10 @@ describe('filters/date', function () {
     it('should automatically work when timezone not specified', function () {
       return test('{{ "1990-12-31T23:00:00" | date: "%Y-%m-%dT%H:%M:%S"}}', '1990-12-31T23:00:00', undefined, opts)
     })
+    it('should not read the year of a date as a timezone offset', async () => {
+      await test('{{ "12-25-2021" | date: "%Y-%m-%d %H:%M" }}', '2021-12-25 00:00', undefined, opts)
+      await test('{{ "25-Dec-2021" | date: "%Y-%m-%d %H:%M" }}', '2021-12-25 00:00', undefined, opts)
+    })
   })
   it('should render string as string if not valid', function () {
     return test('{{ "foo" | date: "%Y"}}', 'foo')
