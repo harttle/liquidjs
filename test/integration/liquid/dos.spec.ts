@@ -170,5 +170,10 @@ describe('DoS related', function () {
       const payload = '<script>foo'.repeat(50000)
       expect(liquid.parseAndRenderSync('{{ x | strip_html }}', { x: payload })).toBe('foo'.repeat(50000))
     }, 1000)
+    it('should handle many unclosed <SCRIPT openers in linear time', () => {
+      const liquid = new Liquid()
+      const payload = '<SCRIPT'.repeat(50000)
+      expect(liquid.parseAndRenderSync('{{ x | strip_html }}', { x: payload })).toBe(payload)
+    }, 1000)
   })
 })
