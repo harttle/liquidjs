@@ -1,5 +1,4 @@
 import { isComparable } from '../drop/comparable'
-import { Drop } from '../drop/drop'
 import { Context } from '../context'
 import { toValue } from '../util'
 import { isFalsy, isTruthy } from '../render/boolean'
@@ -44,7 +43,7 @@ export const defaultOperators: Operators = {
     l = yield toValue(l)
     if (isArray(l)) return yield arrayIncludes(l, r)
     if (isFunction(l?.indexOf)) return l.indexOf(yield toValue(r)) > -1
-    if (isObject(l) && !(l instanceof Drop)) {
+    if (isObject(l)) {
       const key = yield toValue(r)
       return isString(key) && hasOwnProperty.call(l, key)
     }
