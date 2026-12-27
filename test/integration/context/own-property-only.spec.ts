@@ -23,6 +23,7 @@ describe('ownPropertyOnly / inherited array indices', function () {
   const cases: [string, (ctx: ReturnType<typeof pollutedArrays>) => object, string][] = [
     ['{{ a[0] }}', ({ a }) => ({ a }), ''],
     ['{{ a[-1] }}', ({ a }) => ({ a }), ''],
+    ['{{ a.-1 }}', ({ a }) => ({ a }), ''],
     ['{{ o.secret }}', ({ o }) => ({ o }), ''],
     ['{{ a.first }}', ({ a }) => ({ a }), ''],
     ['{{ a.last }}', ({ a }) => ({ a }), ''],
@@ -47,6 +48,7 @@ describe('ownPropertyOnly / inherited array indices', function () {
       const arr = [1, 2]
       expect(engine.parseAndRenderSync('{{ arr | first }}', { arr })).toBe('1')
       expect(engine.parseAndRenderSync('{{ arr[-1] }}', { arr })).toBe('2')
+      expect(engine.parseAndRenderSync('{{ arr.-1 }}', { arr })).toBe('2')
     } finally {
       cleanup()
     }
