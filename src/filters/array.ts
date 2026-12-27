@@ -1,4 +1,4 @@
-import { toArray, argumentsToValue, toValue, stringify, caseInsensitiveCompare, orderedCompare, isArray, isNil, isArrayLike, isNumber, readArrayElement, readSize, toEnumerable, advanceCodePoints, codePointLength } from '../util'
+import { toArray, argumentsToValue, toValue, stringify, caseInsensitiveCompare, orderedCompare, isArray, isNil, isArrayLike, isNumber, readArrayElement, readSize, toEnumerable, advanceCodePoints, codePointLength, toNumber } from '../util'
 import { arrayIncludes, equals, evalToken, isTruthy } from '../render'
 import { Value, FilterImpl } from '../template'
 import { Tokenizer } from '../parser'
@@ -119,9 +119,11 @@ export function shift<T> (this: FilterImpl, v: T[]): T[] {
   return clone
 }
 
-export function slice<T> (this: FilterImpl, v: T[] | string, begin: number, length = 1): T[] | string {
+export function slice<T> (this: FilterImpl, v: T[] | string, begin: number, length?: number): T[] | string {
   v = toValue(v)
   if (isNil(v)) return []
+  begin = toNumber(begin)
+  length = isNil(toValue(length)) ? 1 : toNumber(length)
   if (!isArray(v)) v = stringify(v)
   begin = begin < 0 ? (isArray(v) ? v.length : codePointLength(v)) + begin : begin
   if (begin < 0 || length < 0) return isArray(v) ? [] : ''
