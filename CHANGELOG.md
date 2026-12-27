@@ -1,3 +1,10 @@
+## [10.31.2](https://github.com/harttle/liquidjs/compare/v10.31.1...v10.31.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* read dotted negative array indexes again ([#1029](https://github.com/harttle/liquidjs/issues/1029)) ([012c07d](https://github.com/harttle/liquidjs/commit/012c07d09a2938fc241338ac6ccdce8b58604c79)), closes [#1028](https://github.com/harttle/liquidjs/issues/1028) [#924](https://github.com/harttle/liquidjs/issues/924) [#1028](https://github.com/harttle/liquidjs/issues/1028) [#1028](https://github.com/harttle/liquidjs/issues/1028)
+
 ## [10.31.1](https://github.com/harttle/liquidjs/compare/v10.31.0...v10.31.1) (2026-12-20)
 
 
