@@ -8,7 +8,10 @@ export const divided_by = argumentsToNumber((dividend: number, divisor: number, 
 export const floor = argumentsToNumber(Math.floor)
 export const minus = argumentsToNumber((v: number, arg: number) => v - arg)
 export const plus = argumentsToNumber((lhs: number, rhs: number) => lhs + rhs)
-export const modulo = argumentsToNumber((v: number, arg: number) => ((v % arg) + arg) % arg)
+export const modulo = argumentsToNumber((v: number, arg: number) => {
+  const remainder = v % arg
+  return remainder * arg > 0 ? remainder : (remainder + arg) % arg
+})
 export const times = argumentsToNumber((v: number, arg: number) => v * arg)
 
 function shiftDecimal (n: number, exponent: number) {

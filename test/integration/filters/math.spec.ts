@@ -52,6 +52,8 @@ describe('filters/math', function () {
       expect(Number(html)).toBeCloseTo(3.357, 3)
     })
     it('should convert string', () => test('{{ "24" | modulo: "7" }}', '3'))
+    it('should not add rounding errors when signs match', () => test('{{ 0.3 | modulo: 1 }}', '0.3'))
+    it('should be exact for large integers', () => test('{{ 9007199254740990 | modulo: 9007199254740991 }}', '9007199254740990'))
     it('should follow divisor sign for negative dividend', () => test('{{ -7 | modulo: 3 }}', '2'))
     it('should follow divisor sign for negative divisor', () => test('{{ 7 | modulo: -3 }}', '-2'))
     it('should follow divisor sign for negative float', () => test('{{ -4.5 | modulo: 3 }}', '1.5'))
