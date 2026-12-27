@@ -45,11 +45,11 @@ export default class extends Tag {
     ctx.pop()
   }
 
-  public * children (partials: boolean): Generator<unknown, Template[]> {
+  public * children (partials: boolean, sync: boolean): Generator<unknown, Template[]> {
     const templates = this.templates.slice()
 
     if (partials && isString(this.file)) {
-      templates.push(...(yield this.liquid._parsePartialFile(this.file, true, this.currentFile)) as Template[])
+      templates.push(...(yield this.liquid._parseLayoutFile(this.file, sync, this.currentFile)) as Template[])
     }
 
     return templates
