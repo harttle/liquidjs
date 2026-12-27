@@ -5,10 +5,10 @@ const rPercentEscapes = /(?:%[0-9A-Fa-f]{2})+/g
 export const url_decode = (x: string) => stringify(x)
   .replace(/\+/g, ' ')
   .replace(rPercentEscapes, decodeURIComponent)
-export const url_encode = (x: string) => encodeURIComponent(stringify(x)).replace(/%20/g, '+')
-export const cgi_escape = (x: string) => encodeURIComponent(stringify(x))
+export const url_encode = (x: string) => encodeURIComponent(stringify(x))
   .replace(/%20/g, '+')
   .replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())
+export const cgi_escape = url_encode
 export const uri_escape = (x: string) => encodeURI(stringify(x))
   .replace(/%5B/g, '[')
   .replace(/%5D/g, ']')
