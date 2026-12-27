@@ -7,7 +7,8 @@ const OneMinute = 60000
  * Need support both ISO8601 and RFC2822 as in major browsers & NodeJS
  * RFC2822: https://datatracker.ietf.org/doc/html/rfc2822#section-3.3
  */
-const TIMEZONE_PATTERN = /([zZ]|([+-])(\d{2}):?(\d{2}))$/
+// UTC offsets don't exceed 14 hours, so the year in `12-25-2021` is not read as one
+const TIMEZONE_PATTERN = /([zZ]|([+-])(0\d|1[0-4]):?(\d{2}))$/
 const monthNames = [
   'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
   'September', 'October', 'November', 'December'
