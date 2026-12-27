@@ -49,6 +49,48 @@ function inspect (this: FilterImpl, value: any, space = 0) {
   }, space)
 }
 
+function isPlainObject (value: any): value is Record<string, any> {
+  if (typeof value !== 'object' || value === null) return false
+  const proto = Object.getPrototypeOf(value)
+  return proto === Object.prototype || proto === null
+}
+
+function flatten_keys (this: FilterImpl, value: any) {
+  value = toValue(value)
+  if (!isPlainObject(value)) return value
+  const memoryLimit = this.context.memoryLimit
+  const result: Record<string, any> = {}
+  const ancestors: object[] = [value]
+  const visit = (node: Record<string, any>, prefix?: string): number => {
+    const keys = Object.keys(node)
+    let written = 0
+    for (const key of keys) {
+      const child = node[key]
+      const path = prefix === undefined ? key : `${prefix}.${key}`
+      memoryLimit.use(path.length)
+      let count = 0
+      if (isPlainObject(child) && !ancestors.includes(child)) {
+        ancestors.push(child)
+        count = visit(child, path)
+        ancestors.pop()
+      }
+      if (count === 0) {
+        if (path === '__proto__') {
+          // assigning to `__proto__` would replace the prototype instead of adding a key
+          Object.defineProperty(result, path, { value: child, enumerable: true, writable: true, configurable: true })
+        } else {
+          result[path] = child
+        }
+        count = 1
+      }
+      written += count
+    }
+    return written
+  }
+  visit(value)
+  return result
+}
+
 function to_integer (value: any) {
   return Number(value)
 }
@@ -64,5 +106,6 @@ export default {
   jsonify: json,
   to_integer,
   json,
-  inspect
+  inspect,
+  flatten_keys
 }
