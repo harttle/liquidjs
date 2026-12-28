@@ -9,7 +9,7 @@
   "imageSize": 100,
   "commit": false,
   "commitConvention": "angular",
-  "since": "e022e1a1c76aa36fab3672ad9aeee8d67c38a386",
+  "since": "012c07d09a2938fc241338ac6ccdce8b58604c79",
   "contributors": [
     {
       "login": "harttle",
@@ -1079,6 +1079,51 @@
       "name": "Mochammad Fadhlan Al-Ghiffari",
       "avatar_url": "https://avatars.githubusercontent.com/u/136257088?v=4",
       "profile": "https://github.com/MFA-G",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "shubsengupta",
+      "name": "Shub Sengupta",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1646767?v=4",
+      "profile": "https://github.com/shubsengupta",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "draarivpatel-ui",
+      "name": "Aariv Patel",
+      "avatar_url": "https://avatars.githubusercontent.com/u/287273626?v=4",
+      "profile": "https://aariv.xyz",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "searchformyusername",
+      "name": "Kushal Dhakla",
+      "avatar_url": "https://avatars.githubusercontent.com/u/41824020?v=4",
+      "profile": "http://kushaldhakla.com",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "amalsaidov",
+      "name": "Amal Saidov",
+      "avatar_url": "https://avatars.githubusercontent.com/u/58995855?v=4",
+      "profile": "http://amal.zone",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "g4lb",
+      "name": "Gal Be",
+      "avatar_url": "https://avatars.githubusercontent.com/u/16121666?v=4",
+      "profile": "https://linktr.ee/ga1b",
       "contributions": [
         "code"
       ]
