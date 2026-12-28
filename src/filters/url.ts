@@ -12,6 +12,7 @@ export const cgi_escape = (x: string) => encodeURIComponent(stringify(x))
 export const uri_escape = (x: string) => encodeURI(stringify(x))
   .replace(/%5B/g, '[')
   .replace(/%5D/g, ']')
+  .replace(/%25(?=[0-9A-Fa-f]{2})/g, '%')
 
 const rSlugifyDefault = /[^\p{M}\p{L}\p{Nd}]+/ug
 const rSlugifyReplacers = {
