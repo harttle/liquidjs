@@ -33,7 +33,8 @@ Output
         "graduation_year": 2003,
         "name": "John"
       }
-    ]
+    ],
+    "size": 2
   },
   {
     "name": 2004,
@@ -42,7 +43,8 @@ Output
         "graduation_year": 2004,
         "name": "Jack"
       }
-    ]
+    ],
+    "size": 1
   }
 ]
 ```
