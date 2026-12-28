@@ -104,6 +104,48 @@ describe('filters/base64', function () {
     })
   })
 
+  describe('base64_url_safe_encode', function () {
+    it('should use - and _ instead of + and /', () => {
+      return test('{{ "<<???>>" | base64_url_safe_encode }}', 'PDw_Pz8-Pg==')
+    })
+
+    it('should keep the padding', () => {
+      return test('{{ "abcd" | base64_url_safe_encode }}', 'YWJjZA==')
+    })
+
+    it('should handle null input', () => {
+      return test('{{ null | base64_url_safe_encode }}', '')
+    })
+
+    it('should encode a Buffer', async () => {
+      const buf = Buffer.from([0xfb, 0xff, 0xbf])
+      const result = await liquid.parseAndRender('{{ data | base64_url_safe_encode }}', { data: buf })
+      expect(result).toBe('-_-_')
+    })
+  })
+
+  describe('base64_url_safe_decode', function () {
+    it('should decode - and _', () => {
+      return test('{{ "PDw_Pz8-Pg==" | base64_url_safe_decode }}', '<<???>>')
+    })
+
+    it('should decode unpadded input', () => {
+      return test('{{ "PDw_Pz8-Pg" | base64_url_safe_decode }}', '<<???>>')
+    })
+
+    it('should handle null input', () => {
+      return test('{{ null | base64_url_safe_decode }}', '')
+    })
+
+    it('should throw on invalid base64', () => {
+      return expect(render('{{ "YWJj!!" | base64_url_safe_decode }}')).rejects.toThrow('invalid base64 provided to base64_url_safe_decode')
+    })
+
+    it('should round-trip with base64_url_safe_encode', () => {
+      return test('{{ "你好, world? <ok>" | base64_url_safe_encode | base64_url_safe_decode }}', '你好, world? <ok>')
+    })
+  })
+
   describe('base64 round-trip', function () {
     it('should encode and decode back to original', () => {
       return test('{{ "Hello, World!" | base64_encode | base64_decode }}', 'Hello, World!')
