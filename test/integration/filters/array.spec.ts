@@ -760,6 +760,27 @@ describe('filters/array', function () {
         { members },
         JSON.stringify(expected))
     })
+    it('should group missing and null properties together', function () {
+      const items = [
+        { name: 'Jay', graduation_year: 2003 },
+        { name: 'John', graduation_year: null },
+        { name: 'Jack' }
+      ]
+      const expected = [{
+        name: 2003,
+        items: [{ name: 'Jay', graduation_year: 2003 }]
+      }, {
+        name: null,
+        items: [
+          { name: 'John', graduation_year: null },
+          { name: 'Jack' }
+        ]
+      }]
+      return test(
+        `{{ items | group_by: "graduation_year" | json}}`,
+        { items },
+        JSON.stringify(expected))
+    })
   })
   describe('group_by_exp', function () {
     const members = [
@@ -813,6 +834,17 @@ describe('filters/array', function () {
         `{{ postsByTags | group_by_exp: "tag", "tag[1].size" | sort: 'name' | reverse | json}}`,
         { postsByTags },
         JSON.stringify(expected))
+    })
+    it('should group missing and null expression results together', function () {
+      const items = [
+        { name: 'Jay', graduation_year: 2013 },
+        { name: 'John', graduation_year: null },
+        { name: 'Jack' }
+      ]
+      return test(
+        `{% assign groups = items | group_by_exp: "item", "item.graduation_year" %}{{ groups | size }}:{{ groups[1].items | map: "name" | join: "," }}`,
+        { items },
+        '2:John,Jack')
     })
   })
   describe('has', function () {

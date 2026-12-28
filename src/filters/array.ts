@@ -189,7 +189,9 @@ export function * group_by<T extends object> (this: FilterImpl, arr: T[], proper
   const token = new Tokenizer(stringify(property)).readScopeValue()
   this.context.memoryLimit.use(arr.length)
   for (const item of arr) {
-    const key = yield evalToken(token, this.context.spawn(item))
+    // Liquid has a single nil: a missing property (undefined) and an
+    // explicit null must land in the same group, not two Map keys
+    const key = (yield evalToken(token, this.context.spawn(item))) ?? null
     if (!map.has(key)) map.set(key, [])
     map.get(key).push(item)
   }
@@ -203,7 +205,7 @@ export function * group_by_exp<T extends object> (this: FilterImpl, arr: T[], it
   this.context.memoryLimit.use(arr.length)
   for (const item of arr) {
     this.context.push({ [itemName]: item })
-    const key = yield keyTemplate.value(this.context)
+    const key = (yield keyTemplate.value(this.context)) ?? null
     this.context.pop()
     if (!map.has(key)) map.set(key, [])
     map.get(key).push(item)
