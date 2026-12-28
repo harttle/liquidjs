@@ -72,6 +72,9 @@ describe('filters/array', function () {
       const ages = [21, null, -4, '4.5', 13.25, undefined, 0]
       return test('{{ages | sum}}', { ages }, '34.75')
     })
+    it('should treat a nil property as no property', function () {
+      return test('{{ages | sum: nil}}', { ages: [1, 2, 3] }, '6')
+    })
     it('should support sum with property', function () {
       const ages = [21, null, -4, '4.5', 13.25, undefined, 0].map(x => ({ age: x }))
       return test('{{ages | sum: "age"}}', { ages }, '34.75')
