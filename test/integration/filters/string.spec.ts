@@ -226,6 +226,10 @@ describe('filters/string', function () {
       return test('{{ "Ground control to Major Tom." | truncate: 20, "" }}',
         'Ground control to Ma')
     })
+    it('should treat an undefined ellipsis as nil', function () {
+      return test('{{ "Ground control to Major Tom." | truncate: 20, foo }}',
+        'Ground control to Ma')
+    })
     it('should not truncate when short enough', function () {
       return test('{{ "12345" | truncate: 5 }}', '12345')
     })
@@ -282,6 +286,10 @@ describe('filters/string', function () {
     })
     it('should truncate with empty custom ellipsis', function () {
       return test('{{ "Ground control to Major Tom." | truncatewords: 3, "" }}',
+        'Ground control to')
+    })
+    it('should treat an undefined ellipsis as nil', function () {
+      return test('{{ "Ground control to Major Tom." | truncatewords: 3, foo }}',
         'Ground control to')
     })
     it('should allow multiple space chars between', function () {

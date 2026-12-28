@@ -186,17 +186,17 @@ export function replace_last (this: FilterImpl, v: string, arg1: string, arg2: s
   return str.substring(0, index) + replacement + str.substring(index + pattern.length)
 }
 
-export function truncate (this: FilterImpl, v: string, l = 50, o = '...') {
+export function truncate (this: FilterImpl, v: string, l = 50, o?: string) {
   const str = stringify(v)
-  o = stringify(o)
+  o = arguments.length < 3 ? '...' : stringify(o)
   this.context.memoryLimit.use(str.length + o.length)
   if (str.length <= l || advanceCodePoints(str, 0, l) >= str.length) return v
   return str.slice(0, advanceCodePoints(str, 0, Math.max(l - codePointLength(o), 0))) + o
 }
 
-export function truncatewords (this: FilterImpl, v: string, words = 15, o = '...') {
+export function truncatewords (this: FilterImpl, v: string, words = 15, o?: string) {
   const str = stringify(v)
-  o = stringify(o)
+  o = arguments.length < 3 ? '...' : stringify(o)
   this.context.memoryLimit.use(str.length + o.length)
   if (words <= 0) words = 1
   const limit = Math.floor(words)
