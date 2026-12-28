@@ -340,6 +340,9 @@ describe('filters/string', function () {
     it('should replace multiple occurrences', () => {
       expect(liquid.parseAndRenderSync('{{ "a \n b  c" | normalize_whitespace }}')).toEqual('a b c')
     })
+    it('should strip leading and trailing whitespace like Jekyll', () => {
+      expect(liquid.parseAndRenderSync('{{ " \n a  b \n " | normalize_whitespace }}')).toEqual('a b')
+    })
   })
   describe('number_of_words', () => {
     it('should count words of Latin sentence', async () => {
