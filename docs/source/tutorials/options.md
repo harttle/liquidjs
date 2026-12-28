@@ -46,7 +46,7 @@ Additionally, it can also be a custom cache implementation. See [Caching][cachin
 Setting `dynamicPartials: false`, LiquidJS will try to include the file named `file`, which is weird but allows simpler syntax if your template relations are static:
 
 ```liquid
-{% liquid foo.html %}
+{% include foo.html %}
 ```
 
 {% note warn Common Pitfall %}

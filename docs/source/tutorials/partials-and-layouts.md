@@ -13,15 +13,15 @@ color: '{{ color }}' shape: '{{ shape }}'
 // file: theme.liquid
 {% assign shape = 'circle' %}
 {% render 'color.liquid' %}
-{% render 'color.liquid' with 'red' %}
+{% render 'color.liquid' with 'red' as color %}
 {% render 'color.liquid', color: 'yellow', shape: 'square' %}
 ```
 
 The output will be:
 
 ```
-color: '' shape: 'circle'
-color: 'red' shape: 'circle'
+color: '' shape: ''
+color: 'red' shape: ''
 color: 'yellow' shape: 'square'
 ```
 

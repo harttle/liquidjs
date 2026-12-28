@@ -105,7 +105,7 @@ const engine = new Liquid({
     'partials/footer': 'footer'
   }
 })
-engine.renderFileSync('views/entry'))
+engine.renderFileSync('views/entry')
 // Result: 'header footer'
 ```
 
