@@ -211,7 +211,7 @@ export function truncatewords (this: FilterImpl, v: string, words = 15, o = '...
 export function normalize_whitespace (this: FilterImpl, v: string) {
   const str = stringify(v)
   this.context.memoryLimit.use(str.length)
-  return str.replace(/\s+/g, ' ')
+  return str.replace(/\s+/g, ' ').trim()
 }
 
 export function number_of_words (this: FilterImpl, input: string, mode?: 'cjk' | 'auto') {
