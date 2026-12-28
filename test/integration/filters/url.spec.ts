@@ -65,6 +65,11 @@ describe('filters/url', () => {
         expect(html).toEqual('the-config-yml-file')
       })
 
+      it('should use the default mode for nil', () => {
+        const html = liquid.parseAndRenderSync('{{ "The _config.yml file" | slugify: nil }}')
+        expect(html).toEqual('the-config-yml-file')
+      })
+
       it('should slugify with pretty mode', () => {
         const html = liquid.parseAndRenderSync('{{ "The _config.yml file" | slugify: "pretty" }}')
         expect(html).toEqual('the-_config.yml-file')
