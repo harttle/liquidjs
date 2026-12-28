@@ -100,9 +100,13 @@ describe('filters/array', function () {
       const input = [1, true, null, { quantity: 2 }]
       return test('{{input | sum}}', { input }, '2')
     })
-    it('should not support nested arrays', function () {
+    it('should flatten nested arrays', function () {
       const ages = [1, [2, [3, 4]]]
-      return test('{{ages | sum}}', { ages }, '1')
+      return test('{{ages | sum}}', { ages }, '10')
+    })
+    it('should flatten nested arrays with property', function () {
+      const ages = [{ age: 1 }, [{ age: 2 }, [{ age: 3 }, { age: 4 }]]]
+      return test('{{ages | sum: "age"}}', { ages }, '10')
     })
   })
   describe('compact', () => {

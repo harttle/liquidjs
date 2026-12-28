@@ -62,13 +62,18 @@ export function * map (this: FilterImpl, arr: Scope[], property: string): Iterab
 }
 
 export function * sum (this: FilterImpl, arr: Scope[], property?: string): IterableIterator<unknown> {
-  let sum = 0
+  let total = 0
   const array = toArray(arr)
+  this.context.memoryLimit.use(array.length)
   for (const item of array) {
+    if (isArray(item)) {
+      total += yield * sum.call(this, item, property)
+      continue
+    }
     const data = Number(property ? yield this.context._getFromScope(item, stringify(property), false) : item)
-    sum += Number.isNaN(data) ? 0 : data
+    total += Number.isNaN(data) ? 0 : data
   }
-  return sum
+  return total
 }
 
 export function * compact<T> (this: FilterImpl, arr: T[], property?: string): IterableIterator<unknown> {
