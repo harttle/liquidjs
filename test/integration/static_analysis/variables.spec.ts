@@ -671,6 +671,25 @@ describe('Variable analysis', () => {
     })
   })
 
+  it('should report variables from included templates with an aliased bound variable', () => {
+    const engine = new Liquid({ templates: { 'a': '{{ b.foo }}{{ a }}' } })
+    const template = engine.parse('{% include "a" with z as b %}') // z is aliased as b
+    const analysis = analyzeSync(template)
+
+    const a = [new Variable(['a'], { row: 1, col: 15, file: 'a' })]
+    const b = [new Variable(['b', 'foo'], { row: 1, col: 4, file: 'a' })]
+    const z = [
+      new Variable(['z'], { row: 1, col: 21, file: undefined }),
+      new Variable(['z', 'foo'], { row: 1, col: 4, file: 'a' })
+    ]
+
+    expect(analysis).toStrictEqual({
+      variables: { z: [z[0]], b, a },
+      globals: { z, a },
+      locals: { }
+    })
+  })
+
   it('should report variables from included templates with keyword arguments', () => {
     const engine = new Liquid({ templates: { 'a': '{{ x | append: y }}' } })
     const template = engine.parse('{% include "a" x:y z:42 %}{{ x }}')

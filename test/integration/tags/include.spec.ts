@@ -115,6 +115,22 @@ describe('tags/include', function () {
     const html = await liquid.renderFile('with.html')
     return expect(html).toBe('with:foo')
   })
+  it('should support include: with...as', async function () {
+    mock({
+      '/with.html': '{% include "snippet" with featured as product, shape: "rect" %}',
+      '/snippet.html': 'product:{{product.title}}, snippet:{{snippet.title}}, shape:{{shape}}'
+    })
+    const html = await liquid.renderFile('with.html', { featured: { title: 'car' } })
+    return expect(html).toBe('product:car, snippet:, shape:rect')
+  })
+  it('should treat as as a valid key after with', async function () {
+    mock({
+      '/with.html': '{% include "color" with "red" as: "foo" %}',
+      '/color.html': 'color:{{color}}, as:{{as}}'
+    })
+    const html = await liquid.renderFile('with.html')
+    return expect(html).toBe('color:red, as:foo')
+  })
   it('should support include: with as Drop', async function () {
     class ColorDrop extends Drop {
       public valueOf (): string {
