@@ -105,7 +105,8 @@ function getTimezoneOffset (d: LiquidDate, opts: FormatOptions) {
   return (d.getTimezoneOffset() > 0 ? '-' : '+') +
     padStart(h, 2, '0') +
     (opts.flags[':'] ? ':' : '') +
-    padStart(m, 2, '0')
+    padStart(m, 2, '0') +
+    (opts.flags['::'] ? ':00' : '')
 }
 type FormatCodeHandler = (d: LiquidDate, opts: FormatOptions) => unknown
 
@@ -177,6 +178,7 @@ function format (d: LiquidDate, match: RegExpExecArray, memoryLimit?: Pick<Limit
   if (!convert) return input
   const flags: Record<string, boolean> = {}
   for (const flag of flagStr) flags[flag] = true
+  flags['::'] = flagStr.includes('::')
   let ret = String(convert(d, { flags, width, modifier, memoryLimit }))
   let padChar = padSpaceChars.has(conversion) ? ' ' : '0'
   let padWidth = Number(width) || padWidths[conversion] || 0
