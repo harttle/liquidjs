@@ -152,6 +152,12 @@ describe('tags/tablerow', function () {
       const html = await liquid.parseAndRender(src)
       return expect(html).toBe(dst)
     })
+    it('should read string offset, limit and cols as numbers', async function () {
+      const src = '{% tablerow i in (1..9) offset:"1" limit:"3" cols:"2" %}{{ i }}{{ tablerowloop.col_last }}{% endtablerow %}'
+      const dst = '<tr class="row1"><td class="col1">2false</td><td class="col2">3true</td></tr><tr class="row2"><td class="col1">4false</td></tr>'
+      const html = await liquid.parseAndRender(src)
+      return expect(html).toBe(dst)
+    })
     it('should render nothing for a negative limit', async function () {
       const src = '{% tablerow i in (1..3) limit:-1 %}{{ i }}{% endtablerow %}'
       const html = await liquid.parseAndRender(src)

@@ -41,11 +41,11 @@ export default class extends Tag {
   * render (ctx: Context, emitter: Emitter): Generator<unknown, void, unknown> {
     let collection = toEnumerable(yield evalToken(this.collection, ctx))
     const args = (yield this.args.render(ctx)) as Record<string, any>
-    const offset = args.offset || 0
-    const end = (args.limit === undefined) ? collection.length : Math.max(offset + args.limit, 0)
+    const offset = Number(args.offset) || 0
+    const end = (args.limit === undefined) ? collection.length : Math.max(offset + Number(args.limit), 0)
 
     collection = collection.slice(Math.max(offset, 0), end)
-    const cols = args.cols || collection.length
+    const cols = Number(args.cols) || collection.length
 
     const r = this.liquid.renderer
     const tablerowloop = new TablerowloopDrop(collection.length, cols, this.collection.getText(), this.variable)

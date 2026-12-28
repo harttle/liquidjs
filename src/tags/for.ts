@@ -1,5 +1,5 @@
 import { Hash, ValueToken, Liquid, Tag, evalToken, Emitter, TagToken, TopLevelToken, Context, Template, ParseStream, FilteredValueToken } from '..'
-import { assertEmpty, isValueToken, toEnumerable } from '../util'
+import { assertEmpty, isNil, isValueToken, toEnumerable, toValue } from '../util'
 import { createScope } from '../context/scope'
 import { ForloopDrop } from '../drop/forloop-drop'
 import { Parser } from '../parser'
@@ -59,7 +59,7 @@ export default class extends Tag {
       return reversed(collection)
     }, collection)
 
-    ctx.setRegister(continueKey, (hash['offset'] || 0) + collection.length)
+    ctx.setRegister(continueKey, (Number(hash['offset']) || 0) + collection.length)
     if (!collection.length) {
       yield r.renderTemplates(this.elseTemplates, ctx, emitter)
       return
@@ -117,6 +117,6 @@ function offset<T> (arr: Array<T>, count: number) {
 
 // Like Ruby Liquid, the loop ends at offset + limit, so a negative offset takes away from the limit.
 function limit<T> (arr: Array<T>, count: number, offset: number) {
-  if (count === undefined) return arr
+  if (isNil(toValue(count))) return arr
   return arr.slice(0, Math.max(Number(count) + Math.min(Number(offset) || 0, 0), 0))
 }
