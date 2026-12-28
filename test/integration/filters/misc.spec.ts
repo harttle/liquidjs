@@ -24,6 +24,8 @@ describe('filters/object', function () {
     it('should stringify number', async () => expect(await liquid.parseAndRender('{{2 | json}}')).toBe('2'))
     it('should stringify object', async () => expect(await liquid.parseAndRender('{{obj | json}}', { obj: { foo: 'bar' } })).toBe('{"foo":"bar"}'))
     it('should stringify array', async () => expect(await liquid.parseAndRender('{{arr | json}}', { arr: [-2, 'a'] })).toBe('[-2,"a"]'))
+    it('should stringify nil as null', async () => expect(await liquid.parseAndRender('{{nil | json}}')).toBe('null'))
+    it('should stringify nil in array as null', async () => expect(await liquid.parseAndRender('{{"a" | split: "," | push: nil | json}}')).toBe('["a",null]'))
     it('should support space', () => {
       const scope = { obj: { foo: 'foo', bar: 'bar' } }
       const result = '{\n    "foo": "foo",\n    "bar": "bar"\n}'
@@ -32,9 +34,11 @@ describe('filters/object', function () {
   })
   describe('jsonify', function () {
     it('should stringify string', async () => expect(await liquid.parseAndRender('{{"foo" | jsonify}}')).toBe('"foo"'))
+    it('should stringify variable assigned nil as null', async () => expect(await liquid.parseAndRender('{% assign x = nil %}{{x | jsonify}}')).toBe('null'))
   })
   describe('inspect', function () {
     it('should inspect string', async () => expect(await liquid.parseAndRender('{{"foo" | inspect}}')).toBe('"foo"'))
+    it('should inspect nil as null', async () => expect(await liquid.parseAndRender('{{nil | inspect}}')).toBe('null'))
     it('should inspect object', () => {
       const text = '{{foo | inspect}}'
       const foo = { bar: 'bar' }
