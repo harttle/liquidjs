@@ -51,11 +51,23 @@ export const size = (v: any) => {
   return isNumber(size) ? size : 0
 }
 
+// Like Ruby Liquid, look into nested arrays, unless the property is one that arrays have themselves.
+function expandNested<T> (this: FilterImpl, arr: T[], property: string, results: T[] = []): T[] {
+  if (/^(size|length|first|last|\d+)(\.|$)/.test(stringify(property))) return arr
+  for (const item of arr) {
+    if (isArray(item)) {
+      this.context.memoryLimit.use(item.length)
+      expandNested.call(this, item, property, results)
+    } else results.push(item)
+  }
+  return results
+}
+
 export function * map (this: FilterImpl, arr: Scope[], property: string): IterableIterator<unknown> {
   const results = []
   const array = toArray(arr)
   this.context.memoryLimit.use(array.length)
-  for (const item of array) {
+  for (const item of expandNested.call(this, array, property) as Scope[]) {
     results.push(yield this.context._getFromScope(item, stringify(property), false))
   }
   return results
@@ -146,7 +158,7 @@ function * filter<T extends object> (this: FilterImpl, include: boolean, arr: T[
   this.context.memoryLimit.use(arr.length)
   const token = new Tokenizer(stringify(property)).readScopeValue()
   const result: T[] = []
-  for (const item of arr) {
+  for (const item of expandNested.call(this, arr, property) as T[]) {
     const value = yield evalToken(token, this.context.spawn(item))
     if ((yield matches.call(this, value, expected)) === include) result.push(item)
   }
@@ -213,7 +225,7 @@ export function * group_by_exp<T extends object> (this: FilterImpl, arr: T[], it
 
 function * search<T extends object> (this: FilterImpl, arr: T[], property: string, expected: string): IterableIterator<unknown> {
   const token = new Tokenizer(stringify(property)).readScopeValue()
-  const array = toArray(arr)
+  const array = expandNested.call(this, toArray(arr), property) as T[]
   for (let index = 0; index < array.length; index++) {
     const value = yield evalToken(token, this.context.spawn(array[index]))
     if (yield matches.call(this, value, expected)) return [index, array[index]]

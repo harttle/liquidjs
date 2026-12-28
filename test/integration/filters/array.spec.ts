@@ -66,6 +66,17 @@ describe('filters/array', function () {
       const c = { name: { first: 'Carol' } }
       return test(tpl, { arr: [a, b, c] }, 'Alice Bob Carol')
     })
+    it('should map the items of nested arrays', async function () {
+      const collections = [{ products: [{ title: 'foo' }, { title: 'bar' }] }, { products: [] }, { products: [{ title: 'baz' }] }]
+      await test('{{ collections | map: "products" | map: "title" | join: "#" }}', { collections }, 'foo#bar#baz')
+      await test('{{ a | map: "title" | join: "#" }}', { a: [{ title: 'foo' }, [{ title: 'bar' }, [{ title: 'baz' }]]] }, 'foo#bar#baz')
+    })
+    it('should map a property of the nested array itself', async function () {
+      const rows = [['a'], ['b', 2, 3], []]
+      await test('{{ rows | map: 1 | json }}', { rows }, '[null,2,null]')
+      await test('{{ rows | map: "last" | json }}', { rows }, '["a",3,null]')
+      await test('{{ rows | map: "size" | json }}', { rows }, '[1,3,0]')
+    })
   })
   describe('sum', () => {
     it('should support sum with no args', function () {
@@ -813,6 +824,22 @@ describe('filters/array', function () {
         `{{ postsByTags | group_by_exp: "tag", "tag[1].size" | sort: 'name' | reverse | json}}`,
         { postsByTags },
         JSON.stringify(expected))
+    })
+  })
+  describe('nested arrays', function () {
+    const products = [[{ title: 'foo', ok: true }, { title: 'bar' }], [[{ title: 'baz', ok: true }]]]
+    it('should filter the items of nested arrays', async function () {
+      await test('{{ products | where: "ok" | map: "title" | join: "#" }}', { products }, 'foo#baz')
+      await test('{{ products | reject: "ok" | map: "title" | join: "#" }}', { products }, 'bar')
+    })
+    it('should search the items of nested arrays', async function () {
+      await test('{{ products | find: "title", "baz" | json }}', { products }, '{"title":"baz","ok":true}')
+      await test('{{ products | find_index: "title", "baz" }}', { products }, '2')
+      await test('{{ products | has: "title", "baz" }}', { products }, 'true')
+    })
+    it('should filter nested arrays in strictVariables mode', function () {
+      const engine = new Liquid({ strictVariables: true })
+      expect(engine.parseAndRenderSync('{{ products | where: "title", "baz" | map: "title" }}', { products })).toEqual('baz')
     })
   })
   describe('has', function () {
