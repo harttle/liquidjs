@@ -435,6 +435,14 @@ describe('filters/array', function () {
     it('should uniq falsy value', function () {
       return test('{{"" | uniq | join: ","}}', '')
     })
+    it('should remove duplicate tags across mapped arrays', function () {
+      const recipes = [{ tags: ['chicken', 'pork'] }, { tags: ['chicken', 'slow cooker'] }]
+      return test('{{ recipes | map: "tags" | uniq | join: "," }}', { recipes }, 'chicken,pork,slow cooker')
+    })
+    it('should keep the first item per property across nested arrays', function () {
+      const products = [[{ id: 1, type: 'a' }], [[{ id: 2, type: 'a' }, { id: 3, type: 'b' }]]]
+      return test('{{ products | uniq: "type" | map: "id" | join: "," }}', { products }, '1,3')
+    })
     it('should uniq by property', function () {
       const products = [
         { title: 'Vacuum', type: 'living room' },
