@@ -1,4 +1,4 @@
-import { stringify } from '../util/underscore'
+import { stringify, isNil, toValue } from '../util/underscore'
 
 const rPercentEscapes = /(?:%[0-9A-Fa-f]{2})+/g
 
@@ -25,6 +25,7 @@ const rSlugifyReplacers = {
 
 export function slugify (str: string, mode: keyof typeof rSlugifyReplacers = 'default', cased = false): string {
   str = stringify(str)
+  if (isNil(toValue(mode))) mode = 'default'
 
   const replacer = rSlugifyReplacers[mode]
   if (replacer) {
