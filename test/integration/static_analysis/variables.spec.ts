@@ -1105,4 +1105,38 @@ describe('Variable analysis', () => {
       expect(Object.keys(analysis.locals)).toStrictEqual(['x'])
     })
   })
+
+  it.each(['where_exp', 'reject_exp', 'group_by_exp', 'has_exp', 'find_exp', 'find_index_exp'])('should report variables in %s expressions', (filter) => {
+    const source = `{{ a | ${filter}: 'v', 'b.ids contains v.id' }}`
+    expect(engine.globalFullVariablesSync(source)).toStrictEqual(['a', 'b.ids'])
+    expect(engine.fullVariablesSync(source)).toStrictEqual(['a', 'b.ids', 'v.id'])
+  })
+
+  it('should report the location of variables in filter expressions', () => {
+    const analysis = analyzeSync(engine.parse("{{ a | where_exp: 'v', 'v == b' }}"))
+    expect(analysis.globals.b).toStrictEqual([new Variable(['b'], { row: 1, col: 30, file: undefined })])
+  })
+
+  it('should report variables in expressions with escaped quotes', () => {
+    const source = String.raw`{{ a | where_exp: 'v', 'v != \'x\' and b' }}`
+    expect(engine.globalFullVariablesSync(source)).toStrictEqual(['a', 'b'])
+  })
+
+  it('should report variables in nested filter expressions', () => {
+    const source = `{% assign x = a | where_exp: 'v', 'v | has_exp: "w", "w == v.id and c"' %}`
+    expect(engine.globalFullVariablesSync(source)).toStrictEqual(['a', 'c'])
+  })
+
+  it('should keep the filter expression item local to the expression', () => {
+    expect(engine.globalFullVariablesSync("{{ a | where_exp: 'v', 'v' }}{{ v }}")).toStrictEqual(['a', 'v'])
+  })
+
+  it('should allow a filter expression item to shadow an outer render alias', () => {
+    const partialEngine = new Liquid({ templates: { 'p': "{{ a | where_exp: 'v', 'v.id == b' }}" } })
+    expect(partialEngine.globalFullVariablesSync('{% render "p", v: z %}')).toStrictEqual(['z', 'a', 'b'])
+  })
+
+  it('should ignore filter expressions that can not be analyzed', () => {
+    expect(engine.globalFullVariablesSync("{{ a | where_exp: 'v', b }}{{ c | where_exp: 'v', '' }}")).toStrictEqual(['a', 'b', 'c'])
+  })
 })

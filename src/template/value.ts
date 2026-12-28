@@ -5,10 +5,12 @@ import { assert, isPromise, isIterator } from '../util'
 import type { FilteredValueToken } from '../tokens'
 import type { Liquid } from '../liquid'
 import type { Context } from '../context'
+import type { NormalizedFullOptions } from '../liquid-options'
 
 export class Value {
   public readonly filters: Filter[] = []
   public readonly initial: Expression
+  public readonly options: NormalizedFullOptions
 
   /**
    * @param str the value to be valuated, eg.: "foobar" | truncate: 3
@@ -17,6 +19,7 @@ export class Value {
     const token: FilteredValueToken = typeof input === 'string'
       ? new Tokenizer(input, liquid.options.operators, undefined, undefined, liquid.options.groupedExpressions).readFilteredValue()
       : input
+    this.options = liquid.options
     this.initial = token.initial
     this.filters = token.filters.map(token => new Filter(token, this.getFilter(liquid, token.name), liquid))
   }
