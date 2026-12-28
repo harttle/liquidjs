@@ -1,5 +1,5 @@
 import { QuotedToken, RangeToken, OperatorToken, Token, PropertyAccessToken, OperatorType, operatorTypes, FilteredValueToken } from '../tokens'
-import { isRangeToken, isPropertyAccessToken, isFilteredValueToken, UndefinedVariableError, range, isOperatorToken, assert, toValue, isPromise, isIterator } from '../util'
+import { isRangeToken, isPropertyAccessToken, isFilteredValueToken, UndefinedVariableError, rangeLiteral, isOperatorToken, assert, toValue, isPromise, isIterator } from '../util'
 import type { Context } from '../context'
 import type { UnaryOperatorHandler } from '../render'
 import { Drop } from '../drop'
@@ -132,7 +132,7 @@ function * evalRangeToken (token: RangeToken, ctx: Context): Generator<unknown, 
   const high = Math.trunc((yield evalTokenValue(token.rhs, ctx)) as unknown as number)
   assert(!(Math.abs(low) > Number.MAX_SAFE_INTEGER || Math.abs(high) > Number.MAX_SAFE_INTEGER), 'range bounds exceed Number.MAX_SAFE_INTEGER')
   ctx.memoryLimit.use(high - low + 1)
-  return range(low, high + 1)
+  return rangeLiteral(low, high)
 }
 
 function * toPostfix (tokens: Iterable<Token>): IterableIterator<Token> {

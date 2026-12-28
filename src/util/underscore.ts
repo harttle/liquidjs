@@ -35,11 +35,13 @@ export function promisify (fn: any) {
   }
 }
 
+const rangeTexts = new WeakMap<any[], string>()
+
 export function stringify (value: any): string {
   value = toValue(value)
   if (isString(value)) return value
   if (isNil(value)) return ''
-  if (isArray(value)) return value.map(x => stringify(x)).join('')
+  if (isArray(value)) return rangeTexts.get(value) ?? value.map(x => stringify(x)).join('')
   return String(value)
 }
 
@@ -164,6 +166,13 @@ export function last (arr: any[] | string): any | string {
 export function isObject (value: any): value is object {
   const type = typeof value
   return value !== null && (type === 'object' || type === 'function')
+}
+
+/** Range of a `(low..high)` expression, printed as `low..high` like Ruby's Range */
+export function rangeLiteral (low: number, high: number) {
+  const arr = range(low, high + 1)
+  rangeTexts.set(arr, `${low}..${high}`)
+  return arr
 }
 
 export function range (start: number, stop: number, step = 1) {
