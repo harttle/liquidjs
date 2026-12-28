@@ -199,6 +199,30 @@ describe('tags/render', function () {
     const html = await liquid.renderFile('index.html', { colors: ['red', 'green'] })
     expect(html).toBe('1. red.\n2. green.\n')
   })
+  it('should not carry variables from one item to the next for for...as', async function () {
+    mock({
+      '/index.html': '{% render "item" for products as product %}',
+      '/item.html': '{% if product.sale %}{% assign badge = " SALE" %}{% endif %}{{product.title}}{{badge}}\n'
+    })
+    const products = [{ title: 'bike', sale: true }, { title: 'car' }]
+    const html = await liquid.renderFile('index.html', { products })
+    expect(html).toBe('bike SALE\ncar\n')
+  })
+  it('should pass the original arguments to each item for for...as', async function () {
+    mock({
+      '/index.html': '{% render "item" for colors as color, size: "small" %}',
+      '/item.html': '{{color}} {{size}}\n{% assign size = "large" %}'
+    })
+    const html = await liquid.renderFile('index.html', { colors: ['red', 'green'] })
+    expect(html).toBe('red small\ngreen small\n')
+  })
+  it('should only end the current item on break and continue for for...as', function () {
+    mock({
+      '/index.html': '{% render "item" for (1..4) as i %}',
+      '/item.html': '{% if i == 1 %}{% break %}{% elsif i == 3 %}{% continue %}{% endif %}{{forloop.index}}: {{i}}\n'
+    })
+    expect(liquid.renderFileSync('index.html')).toBe('2: 2\n4: 4\n')
+  })
   it('should support render: with as Drop', async function () {
     class ColorDrop extends Drop {
       public valueOf (): string {
