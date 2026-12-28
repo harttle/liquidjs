@@ -296,6 +296,7 @@ describe('util/strftime', function () {
       // suppose we're in +8:00
       const date = new DateWithTimezone('2016-01-04T13:15:23.000Z', -480)
       expect(t(date, '%:z')).toBe('+08:00')
+      expect(t(date, '%::z')).toBe('+08:00:00')
       expect(t(date, '%z')).toBe('+0800')
     })
     it('should support multiple flags', () => {
