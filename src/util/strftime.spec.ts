@@ -96,6 +96,11 @@ describe('util/strftime', function () {
     it('should format %L as 0 padded millisecond', function () {
       expect(t(then, '%L')).toBe('000')
     })
+    it('should treat the width of %L as the number of digits', function () {
+      const time = new TestDate('2019-12-15 01:21:00.129')
+      expect(t(time, '%6L')).toBe('129000')
+      expect(t(time, '%1L')).toBe('1')
+    })
     it('should format %N as fractional seconds digits', function () {
       const time = new TestDate('2019-12-15 01:21:00.129')
       expect(t(time, '%N')).toBe('129000000')

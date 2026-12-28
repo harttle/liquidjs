@@ -107,6 +107,13 @@ function getTimezoneOffset (d: LiquidDate, opts: FormatOptions) {
     (opts.flags[':'] ? ':' : '') +
     padStart(m, 2, '0')
 }
+// %L and %N are fractional seconds, the width is the number of digits
+function fraction (d: LiquidDate, opts: FormatOptions, defaultWidth: number) {
+  const width = Number(opts.width) || defaultWidth
+  const str = padStart(String(d.getMilliseconds()), 3, '0').slice(0, width)
+  opts.memoryLimit?.use(width - str.length)
+  return padEnd(str, width, '0')
+}
 type FormatCodeHandler = (d: LiquidDate, opts: FormatOptions) => unknown
 
 const formatCodes: Record<string, FormatCodeHandler> = {
@@ -125,15 +132,10 @@ const formatCodes: Record<string, FormatCodeHandler> = {
   j: (d: LiquidDate) => getDayOfYear(d),
   k: (d: LiquidDate) => d.getHours(),
   l: (d: LiquidDate) => String(d.getHours() % 12 || 12),
-  L: (d: LiquidDate) => d.getMilliseconds(),
+  L: (d: LiquidDate, opts: FormatOptions) => fraction(d, opts, 3),
   m: (d: LiquidDate) => d.getMonth() + 1,
   M: (d: LiquidDate) => d.getMinutes(),
-  N: (d: LiquidDate, opts: FormatOptions) => {
-    const width = Number(opts.width) || 9
-    const str = padStart(String(d.getMilliseconds()), 3, '0').slice(0, width)
-    opts.memoryLimit?.use(width - str.length)
-    return padEnd(str, width, '0')
-  },
+  N: (d: LiquidDate, opts: FormatOptions) => fraction(d, opts, 9),
   p: (d: LiquidDate) => (d.getHours() < 12 ? 'AM' : 'PM'),
   P: (d: LiquidDate) => (d.getHours() < 12 ? 'am' : 'pm'),
   q: (d: LiquidDate) => ordinal(d),
