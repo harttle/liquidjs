@@ -1,4 +1,4 @@
-import { Liquid } from '../../..'
+import { Liquid } from '../../../src/liquid'
 
 describe('range output', function () {
   const liquid = new Liquid()
