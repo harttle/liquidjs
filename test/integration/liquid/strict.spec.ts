@@ -31,6 +31,10 @@ describe('LiquidOptions#strict*', function () {
     })
     return expect(engine.parseAndRender(html, ctx)).rejects.toThrow(/undefined variable: notdefined/)
   })
+  it('should read first and last of an empty string when strictVariables true', function () {
+    engine = new Liquid({ strictVariables: true })
+    return expect(engine.parseAndRender('[{{ s.first }}][{{ s.last }}]', { s: '' })).resolves.toBe('[][]')
+  })
   describe('with strictVariables and lenientIf', function () {
     beforeEach(() => {
       engine = new Liquid({
