@@ -1,5 +1,5 @@
 import { QuotedToken, RangeToken, OperatorToken, Token, PropertyAccessToken, OperatorType, operatorTypes, FilteredValueToken } from '../tokens'
-import { isRangeToken, isPropertyAccessToken, isFilteredValueToken, UndefinedVariableError, range, isOperatorToken, assert, toValue, isPromise, isIterator } from '../util'
+import { isRangeToken, isPropertyAccessToken, isFilteredValueToken, UndefinedVariableError, range, isOperatorToken, assert, toValue, isPromise, isIterator, isNil, isString } from '../util'
 import type { Context } from '../context'
 import type { UnaryOperatorHandler } from '../render'
 import { Drop } from '../drop'
@@ -127,9 +127,14 @@ export function evalQuotedToken (token: QuotedToken) {
   return token.content
 }
 
+function toRangeBound (value: unknown): number {
+  const bound = Math.trunc(value as number)
+  return isNaN(bound) && (isNil(value) || isString(value)) ? 0 : bound
+}
+
 function * evalRangeToken (token: RangeToken, ctx: Context): Generator<unknown, unknown, unknown> {
-  const low = Math.trunc((yield evalTokenValue(token.lhs, ctx)) as unknown as number)
-  const high = Math.trunc((yield evalTokenValue(token.rhs, ctx)) as unknown as number)
+  const low = toRangeBound(yield evalTokenValue(token.lhs, ctx))
+  const high = toRangeBound(yield evalTokenValue(token.rhs, ctx))
   assert(!(Math.abs(low) > Number.MAX_SAFE_INTEGER || Math.abs(high) > Number.MAX_SAFE_INTEGER), 'range bounds exceed Number.MAX_SAFE_INTEGER')
   ctx.memoryLimit.use(high - low + 1)
   return range(low, high + 1)
