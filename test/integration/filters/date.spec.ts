@@ -63,6 +63,11 @@ describe('filters/date', function () {
       expect(liquid.parseAndRenderSync(tpl)).toEqual('8月')
     })
   })
+  it.each(['en-US', 'de-DE'])('should format the local date and time using %s', locale => {
+    const date = new Date(2026, 6, 4, 16, 11, 22)
+    const expected = [date.toLocaleString(locale), date.toLocaleDateString(locale), date.toLocaleTimeString(locale)]
+    return test('{{ date | date: "%c|%x|%X" }}', { date }, expected.join('|'), { locale })
+  })
   describe('Intl compatibility', () => {
     disableIntl()
     it('should use English if Intl not supported', () => {

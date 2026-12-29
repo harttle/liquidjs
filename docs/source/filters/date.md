@@ -12,7 +12,7 @@ The `date` filter is used to convert a timestamp into the specified format.
 * The format filter argument is optional:
     * If not provided, it defaults to `%A, %B %-e, %Y at %-l:%M %P %z`.
     * The above default can be overridden by [`dateFormat`](/api/interfaces/LiquidOptions.html#dateFormat) LiquidJS option.
-* LiquidJS `date` supports locale specific weekdays and month names, which will fallback to English where `Intl` is not supported.
+* LiquidJS `date` uses the configured locale for weekday and month names and for `%c`, `%x` and `%X`. Weekday and month names fall back to English where `Intl` is not supported.
     * Ordinals (`%q`) and Jekyll specific date filters are English-only.
     * [`locale`](/api/interfaces/LiquidOptions.html#locale) can be set when creating a Liquid instance. Defaults to `Intl.DateTimeFormat().resolvedOptions().locale`.
 

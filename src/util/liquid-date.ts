@@ -113,16 +113,16 @@ export class LiquidDate {
   getFullYear () {
     return this.displayDate.getFullYear()
   }
-  toLocaleString (locale?: string, init?: any) {
+  toLocaleString (locale = this.locale, init?: any) {
     if (init?.timeZone) {
       return this.date.toLocaleString(locale, init)
     }
     return this.displayDate.toLocaleString(locale, init)
   }
-  toLocaleTimeString (locale?: string) {
+  toLocaleTimeString (locale = this.locale) {
     return this.displayDate.toLocaleTimeString(locale)
   }
-  toLocaleDateString (locale?: string) {
+  toLocaleDateString (locale = this.locale) {
     return this.displayDate.toLocaleDateString(locale)
   }
   getTimezoneOffset () {
