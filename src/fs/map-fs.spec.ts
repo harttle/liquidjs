@@ -30,6 +30,12 @@ describe('MapFS', () => {
     it('should resolve invalid path', () => {
       expect(fs.resolve('foo/bar', '..//coo', '')).toEqual('foo/coo')
     })
+    it('should add extname when absent', () => {
+      expect(fs.resolve('foo/bar', 'coo', '.html')).toEqual('foo/bar/coo.html')
+    })
+    it('should not add extname when already present', () => {
+      expect(fs.resolve('foo/bar', 'coo.html', '.html')).toEqual('foo/bar/coo.html')
+    })
   })
   describe('#.readFileSync()', () => {
     it('should throw if not exist', () => {

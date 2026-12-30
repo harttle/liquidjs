@@ -80,4 +80,25 @@ describe('LiquidOptions#fs', function () {
     })
     expect(engine.renderFileSync('entry')).toEqual('header entry footer')
   })
+  it('should honor extname for in-memory templates', () => {
+    const engine = new Liquid({
+      extname: '.html',
+      templates: {
+        'entry.html': '{% include "partial.html" %}{% include "partial" %}',
+        'partial.html': 'partial'
+      }
+    })
+    expect(engine.renderFileSync('entry.html')).toEqual('partialpartial')
+    expect(engine.renderFileSync('entry')).toEqual('partialpartial')
+  })
+  it('should add extname to in-memory template names containing a dot', () => {
+    const engine = new Liquid({
+      extname: '.html',
+      templates: {
+        'entry.html': '{% include "header.mobile" %}',
+        'header.mobile.html': 'mobile header'
+      }
+    })
+    expect(engine.renderFileSync('entry')).toEqual('mobile header')
+  })
 })
