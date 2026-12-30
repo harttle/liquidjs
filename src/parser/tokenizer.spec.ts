@@ -338,6 +338,34 @@ describe('Tokenizer', function () {
       expect(() => new Tokenizer('(foo | upcase)', defaultOperators).readValue()).toThrow('invalid range syntax')
     })
   })
+  describe('#readHTMLToken()', () => {
+    it('should stop at the nearest stop string at any distance', () => {
+      for (let length = 0; length < 200; length++) {
+        const html = 'a'.repeat(length)
+        expect(new Tokenizer(html + '{%{{').readHTMLToken(['{{', '{%']).getText()).toBe(html)
+        expect(new Tokenizer(html + '{{{%').readHTMLToken(['{{', '{%']).getText()).toBe(html)
+        expect(new Tokenizer(html).readHTMLToken(['{{', '{%']).getText()).toBe(html)
+      }
+    })
+    it('should not read beyond range', () => {
+      const tokenizer = new Tokenizer('foo bar {{', undefined, undefined, [1, 5])
+      expect(tokenizer.readHTMLToken(['{{', '{%']).getText()).toBe('oo b')
+      expect(tokenizer.end()).toBe(true)
+    })
+    it('should find a stop string crossing the end of range', () => {
+      const tokenizer = new Tokenizer('foo {{', undefined, undefined, [0, 5])
+      expect(tokenizer.readHTMLToken(['{{', '{%']).getText()).toBe('foo ')
+    })
+    it('should respect an overridden match()', () => {
+      class EscapableTokenizer extends Tokenizer {
+        match (word: string) {
+          return this.input[this.p - 1] !== '\\' && super.match(word)
+        }
+      }
+      const tokens = new EscapableTokenizer('a \\{{ b }} {{c}}').readTopLevelTokens()
+      expect(tokens.map(token => token.getText())).toEqual(['a \\{{ b }} ', '{{c}}'])
+    })
+  })
   describe('#readFilter()', () => {
     it('should read a simple filter', function () {
       const tokenizer = new Tokenizer('| plus')
