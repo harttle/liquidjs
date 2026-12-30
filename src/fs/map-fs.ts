@@ -30,7 +30,7 @@ export class MapFS {
   }
 
   resolve (dir: string, file: string, ext: string) {
-    file += ext
+    if (!file.endsWith(ext)) file += ext
     if (dir === '.') return file
     const segments = dir.split(/\/+/)
     for (const segment of file.split(this.sep)) {
