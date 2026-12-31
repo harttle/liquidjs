@@ -9,8 +9,8 @@ export default class extends Tag {
   templates: Template[] = []
   constructor (token: TagToken, remainTokens: TopLevelToken[], liquid: Liquid, parser: Parser) {
     super(token, remainTokens, liquid)
-    const match = /\w+/.exec(token.args)
-    this.block = match ? match[0] : ''
+    const quoted = this.tokenizer.readQuoted()
+    this.block = quoted ? quoted.content : token.args.split(/[\s,]/, 1)[0]
     while (remainTokens.length) {
       const token = remainTokens.shift()!
       if (isTagToken(token) && token.name === 'endblock') return
