@@ -65,16 +65,22 @@ export class LiquidDate {
   ) {
     this.date = new Date(init)
     this.timezoneFixed = timezone !== undefined
-    if (timezone === undefined) {
-      timezone = this.date.getTimezoneOffset()
-    }
-    this.timezoneOffset = isString(timezone) ? LiquidDate.getTimezoneOffset(timezone, this.date) : timezone
     this.timezoneName = isString(timezone) ? timezone : ''
-    this.displayDate = new Date(this.date.getTime() - this.timezoneOffset * OneMinute)
+    if (timezone === undefined) {
+      // Historical offsets can include seconds that getTimezoneOffset() omits.
+      const d = this.date
+      this.timezoneOffset = d.getTimezoneOffset()
+      this.displayDate = new Date(0)
+      this.displayDate.setUTCFullYear(d.getFullYear(), d.getMonth(), d.getDate())
+      this.displayDate.setUTCHours(d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds())
+    } else {
+      this.timezoneOffset = isString(timezone) ? LiquidDate.getTimezoneOffset(timezone, this.date) : timezone
+      this.displayDate = new Date(this.date.getTime() - this.timezoneOffset * OneMinute)
+    }
   }
 
   getTime () {
-    return this.displayDate.getTime()
+    return this.timezoneFixed ? this.displayDate.getTime() : this.date.getTime()
   }
   /**
    * The underlying UTC timestamp in milliseconds, unaffected by the display

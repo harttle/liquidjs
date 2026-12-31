@@ -3,6 +3,15 @@ import { disableIntl } from '../../test/stub/no-intl'
 
 describe('LiquidDate', () => {
   describe('timezone', () => {
+    it('should keep local fields when a historical offset includes seconds', () => {
+      const local = new Date('0001-01-01T00:00:03.456')
+      const date = new LiquidDate(local, 'en-US')
+      expect(date.getFullYear()).toBe(1)
+      expect(date.getDate()).toBe(1)
+      expect(date.getSeconds()).toBe(3)
+      expect(date.getMilliseconds()).toBe(456)
+      expect(date.getTime()).toBe(local.getTime())
+    })
     it('should respect timezone set to 00:00', () => {
       const date = new LiquidDate('2021-10-06T14:26:00.000+08:00', 'en-US', 0)
       expect(date.getTimezoneOffset()).toBe(0)
