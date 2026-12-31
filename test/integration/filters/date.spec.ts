@@ -164,7 +164,10 @@ describe('filters/date', function () {
           instants.push(new Date(t + delta * 60 * 1000).toISOString().slice(0, 19))
         }
       }
-      instants.push('2021-06-01T12:00:00')
+      instants.push('2021-06-01T12:00:00', '2021-03-14T02:30:00', '2021-09-05T00:30:00')
+      it('should preserve an offset even when the host skips that wall-clock time', function () {
+        return test('{{ "2021-03-14T02:30:00+05:30" | date: "%F %T %z" }}', '2021-03-14 02:30:00 +0530', undefined, { preserveTimezones: true })
+      })
       it.each(instants)('should render %s as the same wall-clock time under timezoneOffset 0', function (iso) {
         return test('{{ "' + iso + 'Z" | date: "%Y-%m-%dT%H:%M:%S" }}', iso, undefined, { timezoneOffset: 0 })
       })
