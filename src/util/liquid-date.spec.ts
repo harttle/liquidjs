@@ -9,6 +9,12 @@ describe('LiquidDate', () => {
       expect(date.getHours()).toBe(6)
       expect(date.getMinutes()).toBe(26)
     })
+    it('should keep UTC for a lowercase z suffix', () => {
+      const date = LiquidDate.createDateFixedToTimezone('2021-01-01T00:00:00z', 'en-US')
+      expect(date.timezoneFixed).toBe(true)
+      expect(date.getTimezoneOffset()).toBe(0)
+      expect(date.getHours()).toBe(0)
+    })
     it('should respect timezone set to -06:00', () => {
       const date = new LiquidDate('2021-10-06T14:26:00.000+08:00', 'en-US', -360)
       expect(date.getTimezoneOffset()).toBe(-360)
