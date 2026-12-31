@@ -1,4 +1,5 @@
 import { Liquid } from '../../../src/liquid'
+import { Drop } from '../../../src/drop'
 
 describe('filters/object', function () {
   const liquid = new Liquid()
@@ -6,6 +7,17 @@ describe('filters/object', function () {
     it('false should use default', async () => expect(await liquid.parseAndRender('{{false | default: "a"}}')).toBe('a'))
     it('empty string should use default', async () => expect(await liquid.parseAndRender('{{"" | default: "a"}}')).toBe('a'))
     it('empty array should use default', async () => expect(await liquid.parseAndRender('{{arr | default: "a"}}', { arr: [] })).toBe('a'))
+    it('empty object should use default', async () => expect(await liquid.parseAndRender('{{obj | default: "a"}}', { obj: {} })).toBe('a'))
+    it('empty object without prototype should use default', async () => expect(await liquid.parseAndRender('{{obj | default: "a"}}', { obj: Object.create(null) })).toBe('a'))
+    it('non-empty object should not use default', async () => expect(await liquid.parseAndRender('{{obj | default: "a" | json}}', { obj: { foo: 'bar' } })).toBe('{"foo":"bar"}'))
+    it('date should not use default', async () => expect(await liquid.parseAndRender('{{date | default: "a" | date: "%Y"}}', { date: new Date('2026-06-15T12:00:00Z') })).toBe('2026'))
+    it('drop without own properties should not use default', async () => {
+      class ProductDrop extends Drop {
+        get title () { return 'shoe' }
+      }
+      const src = '{% assign p = product | default: "a" %}{{p.title}}'
+      expect(await liquid.parseAndRender(src, { product: new ProductDrop() })).toBe('shoe')
+    })
     it('non-empty string should not use default', async () => expect(await liquid.parseAndRender('{{" " | default: "a"}}')).toBe(' '))
     it('nil should use default', async () => expect(await liquid.parseAndRender('{{nil | default: "a"}}')).toBe('a'))
     it('undefined should use default', async () => expect(await liquid.parseAndRender('{{not_defined | default: "a"}}')).toBe('a'))

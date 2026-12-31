@@ -166,6 +166,12 @@ export function isObject (value: any): value is object {
   return value !== null && (type === 'object' || type === 'function')
 }
 
+export function isPlainObject (value: any): value is Record<string, unknown> {
+  if (!isObject(value)) return false
+  const proto = Object.getPrototypeOf(value)
+  return proto === null || Object.getPrototypeOf(proto) === null
+}
+
 export function range (start: number, stop: number, step = 1) {
   const arr: number[] = []
   for (let i = start; i < stop; i += step) {
