@@ -74,6 +74,19 @@ describe('LiquidDate', () => {
   })
   describe('compatibility', () => {
     disableIntl()
+    it('should keep fixed wall-clock fields without Intl', () => {
+      const date = new LiquidDate('2021-03-14T02:30:00Z', 'en-US', 0)
+      expect(date.toLocaleDateString()).toBe('2021-03-14')
+      expect(date.toLocaleTimeString()).toBe('02:30:00')
+      expect(date.toLocaleString()).toBe('2021-03-14 02:30:00')
+    })
+    it('should use native local formatting for an unzoned date without Intl', () => {
+      const local = new Date('2021-01-01T03:00:00Z')
+      const date = new LiquidDate(local, 'en-US')
+      expect(date.toLocaleString()).toBe(local.toLocaleString())
+      expect(date.toLocaleDateString()).toBe(local.toLocaleDateString())
+      expect(date.toLocaleTimeString()).toBe(local.toLocaleTimeString())
+    })
     it('should use English months if Intl.DateTimeFormat not supported', () => {
       expect(new LiquidDate('2021-10-06T22:00:00.001+00:00', 'en-US', -480).getLongMonthName()).toEqual('October')
       expect(new LiquidDate('2021-10-06T22:00:00.001+00:00', 'zh-CN', -480).getLongMonthName()).toEqual('October')

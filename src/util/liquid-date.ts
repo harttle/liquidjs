@@ -116,15 +116,20 @@ export class LiquidDate {
     return this.displayDate.getUTCFullYear()
   }
   toLocaleString (locale?: string, init?: any) {
-    if (init?.timeZone) {
+    if (init?.timeZone || !this.timezoneFixed) {
       return this.date.toLocaleString(locale, init)
     }
+    if (!this.DateTimeFormat && this.valid()) return this.toLocaleDateString() + ' ' + this.toLocaleTimeString()
     return this.displayDate.toLocaleString(locale, { ...init, timeZone: 'UTC' })
   }
   toLocaleTimeString (locale?: string) {
+    if (!this.timezoneFixed) return this.date.toLocaleTimeString(locale)
+    if (!this.DateTimeFormat && this.valid()) return this.displayDate.toISOString().slice(-13, -5)
     return this.displayDate.toLocaleTimeString(locale, { timeZone: 'UTC' })
   }
   toLocaleDateString (locale?: string) {
+    if (!this.timezoneFixed) return this.date.toLocaleDateString(locale)
+    if (!this.DateTimeFormat && this.valid()) return this.displayDate.toISOString().split('T')[0]
     return this.displayDate.toLocaleDateString(locale, { timeZone: 'UTC' })
   }
   getTimezoneOffset () {
