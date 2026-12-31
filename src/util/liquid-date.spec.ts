@@ -3,6 +3,15 @@ import { disableIntl } from '../../test/stub/no-intl'
 
 describe('LiquidDate', () => {
   describe('timezone', () => {
+    it('should keep local fields when a historical offset includes seconds', () => {
+      const local = new Date('0001-01-01T00:00:03.456')
+      const date = new LiquidDate(local, 'en-US')
+      expect(date.getFullYear()).toBe(1)
+      expect(date.getDate()).toBe(1)
+      expect(date.getSeconds()).toBe(3)
+      expect(date.getMilliseconds()).toBe(456)
+      expect(date.getTime()).toBe(local.getTime())
+    })
     it('should respect timezone set to 00:00', () => {
       const date = new LiquidDate('2021-10-06T14:26:00.000+08:00', 'en-US', 0)
       expect(date.getTimezoneOffset()).toBe(0)
@@ -65,6 +74,19 @@ describe('LiquidDate', () => {
   })
   describe('compatibility', () => {
     disableIntl()
+    it('should keep fixed wall-clock fields without Intl', () => {
+      const date = new LiquidDate('2021-03-14T02:30:00Z', 'en-US', 0)
+      expect(date.toLocaleDateString()).toBe('2021-03-14')
+      expect(date.toLocaleTimeString()).toBe('02:30:00')
+      expect(date.toLocaleString()).toBe('2021-03-14 02:30:00')
+    })
+    it('should use native local formatting for an unzoned date without Intl', () => {
+      const local = new Date('2021-01-01T03:00:00Z')
+      const date = new LiquidDate(local, 'en-US')
+      expect(date.toLocaleString()).toBe(local.toLocaleString())
+      expect(date.toLocaleDateString()).toBe(local.toLocaleDateString())
+      expect(date.toLocaleTimeString()).toBe(local.toLocaleTimeString())
+    })
     it('should use English months if Intl.DateTimeFormat not supported', () => {
       expect(new LiquidDate('2021-10-06T22:00:00.001+00:00', 'en-US', -480).getLongMonthName()).toEqual('October')
       expect(new LiquidDate('2021-10-06T22:00:00.001+00:00', 'zh-CN', -480).getLongMonthName()).toEqual('October')
