@@ -71,6 +71,25 @@ describe('tags/layout', function () {
     const html = await liquid.parseAndRender(src)
     return expect(html).toBe('XAYBZ')
   })
+  it('should tell apart block names that share the first word', async function () {
+    mock({
+      '/parent.html': '{% block main-nav %}nav{% endblock %},{% block main-body %}body{% endblock %},' +
+        '{% block "side nav" %}nav{% endblock %},{% block "side body" %}body{% endblock %}'
+    })
+    const src = '{% layout "parent.html" %}' +
+      '{% block main-body %}A{% endblock %}' +
+      '{% block "side body" %}B{% endblock %}'
+    const html = await liquid.parseAndRender(src)
+    return expect(html).toBe('nav,A,nav,B')
+  })
+  it('should not treat a non-ASCII block name as anonymous', async function () {
+    mock({
+      '/parent.html': '{% block %}{% endblock %},{% block 제목 %}{% endblock %}'
+    })
+    const src = '{% layout "parent.html" %}text{% block 제목 %}title{% endblock %}'
+    const html = await liquid.parseAndRender(src)
+    return expect(html).toBe('text,title')
+  })
   it('should support `options.layouts`', async () => {
     mock({
       '/layouts/parent.html': 'X{% block "a"%}{%endblock%}Y'
