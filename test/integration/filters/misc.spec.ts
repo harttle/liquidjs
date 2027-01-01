@@ -14,6 +14,21 @@ describe('filters/object', function () {
     it('should output false when allow_false=true', async () => expect(await liquid.parseAndRender('{{false | default: true, allow_false: true}}')).toBe('false'))
     it('should output default without allow_false', async () => expect(await liquid.parseAndRender('{{false | default: true}}')).toBe('true'))
     it('should output default when allow_false=false', async () => expect(await liquid.parseAndRender('{{false | default: true, allow_false: false}}')).toBe('true'))
+    it('should output false when allow_false=true precedes positional default', async () => expect(await liquid.parseAndRender('{{false | default: allow_false: true, "bar"}}')).toBe('false'))
+    it('should output default when allow_false=false precedes positional default', async () => expect(await liquid.parseAndRender('{{false | default: allow_false: false, "bar"}}')).toBe('bar'))
+    it('should output default for nil when allow_false precedes positional default', async () => expect(await liquid.parseAndRender('{{nil | default: allow_false: true, "bar"}}')).toBe('bar'))
+    it('should support allow_false without a positional default', async () => {
+      expect(await liquid.parseAndRender('{{false | default: allow_false: true}}')).toBe('false')
+      expect(await liquid.parseAndRender('{{nil | default: allow_false: true}}')).toBe('')
+    })
+    it('should not confuse a 2-element positional array default with a keyword argument', async () => {
+      expect(await liquid.parseAndRender('{{nil | default: fallback | json}}', { fallback: ['allow_false', true] })).toBe('["allow_false",true]')
+      expect(await liquid.parseAndRender('{{false | default: fallback | json}}', { fallback: ['allow_false', true] })).toBe('["allow_false",true]')
+    })
+    it('should respect Liquid truthiness for allow_false', async () => {
+      expect(await liquid.parseAndRender('{{false | default: allow_false: 0, "bar"}}')).toBe('false')
+      expect(await liquid.parseAndRender('{{false | default: allow_false: "", "bar"}}')).toBe('false')
+    })
     it('should throw for additional args', () => {
       const src = `{{ age | default: 'now'  date: '%d'}}` // missing `|` before `date`
       return expect(liquid.parseAndRender(src)).rejects.toThrow(/unexpected character "date: '%d'"/)

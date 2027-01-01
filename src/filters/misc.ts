@@ -1,4 +1,5 @@
-import { isFalsy } from '../render/boolean'
+import { isFalsy, isTruthy } from '../render/boolean'
+import { isKeyValuePair } from '../parser/filter-arg'
 import { identify, isArray, isString, toValue } from '../util/underscore'
 import { FilterImpl } from '../template'
 
@@ -14,11 +15,25 @@ function chargeJsonReplacerValue (memoryLimit: { use(count: number): void }, val
   }
 }
 
-function defaultFilter<T1 extends boolean, T2> (this: FilterImpl, value: T1, defaultValue: T2, ...args: Array<[string, any]>): T1 | T2 {
+function defaultFilter<T1 extends boolean, T2> (this: FilterImpl, value: T1, ...args: any[]): T1 | T2 {
   value = toValue(value)
-  if (isArray(value) || isString(value)) return value.length ? value : defaultValue
-  if (value === false && (new Map(args)).get('allow_false')) return false as T1
-  return isFalsy(value, this.context) ? defaultValue : value
+  const tokenArgs = this.token?.args
+  let defaultValue: T2 | undefined
+  let hasDefault = false
+  let allowFalse = false
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]
+    const isNamed = tokenArgs ? isKeyValuePair(tokenArgs[i]) : (isArray(arg) && arg.length === 2 && typeof arg[0] === 'string')
+    if (isNamed) {
+      if (arg[0] === 'allow_false') allowFalse = isTruthy(arg[1], this.context)
+    } else if (!hasDefault) {
+      defaultValue = arg
+      hasDefault = true
+    }
+  }
+  if (isArray(value) || isString(value)) return value.length ? value : defaultValue as T2
+  if (value === false && allowFalse) return false as T1
+  return isFalsy(value, this.context) ? defaultValue as T2 : value
 }
 
 function json (this: FilterImpl, value: any, space = 0) {
