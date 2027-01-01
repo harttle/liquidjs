@@ -69,7 +69,7 @@ export class Tokenizer {
   readFilteredValue (): FilteredValueToken {
     const begin = this.p
     const initial = this.readExpression()
-    this.assert(initial.valid(), `invalid value expression: ${this.snapshot()}`)
+    this.assert(initial.valid(), () => `invalid value expression: ${this.snapshot()}`)
     const filters = this.readFilters()
     return new FilteredValueToken(initial, filters, this.input, begin, this.p, this.file)
   }
@@ -139,9 +139,26 @@ export class Tokenizer {
 
   readHTMLToken (stopStrings: string[]): HTMLToken {
     const begin = this.p
+    // growing windows keep parsing linear when a stop string is missing from the rest of input
+    let size = 64
     while (this.p < this.N) {
+      let end = Math.min(this.p + size, this.N)
+      let found = false
+      for (const str of stopStrings) {
+        const index = this.input.slice(this.p, end + str.length - 1).indexOf(str)
+        if (index === -1) continue
+        end = this.p + index
+        found = true
+      }
+      this.p = end
+      if (!found) {
+        size *= 2
+        continue
+      }
+      // match() may be overridden
       if (stopStrings.some(str => this.match(str))) break
       ++this.p
+      size = 64
     }
     return new HTMLToken(this.input, begin, this.p, this.file)
   }
